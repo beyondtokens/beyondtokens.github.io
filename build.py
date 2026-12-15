@@ -426,7 +426,7 @@ def write_page(path: Path, content: str) -> None:
 
 
 def shell(*, title, description, canonical, body, jsonld=None, og_type="website",
-          og_image=None, extra_head="", body_class="", wide=False):
+          og_image=None, extra_head="", body_class="", wide=False, noindex=False):
     ld = ""
     if jsonld:
         payload = jsonld if isinstance(jsonld, list) else [jsonld]
@@ -434,6 +434,8 @@ def shell(*, title, description, canonical, body, jsonld=None, og_type="website"
               + json.dumps({"@context": "https://schema.org", "@graph": payload},
                            ensure_ascii=False, separators=(",", ":"))
               + "</script>")
+    robots = ('noindex,nofollow' if noindex
+              else 'index,follow,max-image-preview:large')
     return fill(BASE, {
         "TITLE": esc(title),
         "DESC": esc(description),
@@ -446,19 +448,46 @@ def shell(*, title, description, canonical, body, jsonld=None, og_type="website"
         "OG_IMAGE": og_image or (SITE["url"] + "/assets/og.png"),
         "EXTRA_HEAD": extra_head,
         "BODY_CLASS": body_class,
+        "ROBOTS": robots,
         "YEAR": str(dt.date.today().year),
         "YOUTUBE": SITE["youtube"]["url"],
         "X": SITE["x"]["url"],
         "RSS": SITE["url"] + "/rss.xml",
         "DESC_SHORT": esc(SITE["tagline"]),
+        "FOOT_CHECK": ('<a href="/checklist/">Design checklist</a>'
+                       if any(p["slug"] == "checklist" and not is_draft(p) for p in PAGES)
+                       else ""),
     })
+
+
+DRAFT_BANNER = (
+    '<div class="draft-banner">'
+    '<b>Draft</b> <span>Not reviewed by the author yet. Excluded from the index, '
+    'the sitemap and the feed.</span>'
+    '</div>'
+)
+
+RAIL_CHECK_CARD = (
+    '<div class="rail-card"><p class="rail-label">Checklist</p>'
+    '<p class="rail-text">36 questions to run against an LLM feature before it ships.</p>'
+    '<a class="rail-link" href="/checklist/">Open it →</a></div>'
+)
+
+
+def is_draft(item: dict) -> bool:
+    return str(item.get("status", "")).lower() == "draft"
+
+
+def published(items: list[dict]) -> list[dict]:
+    return [i for i in items if not is_draft(i)]
 
 
 def build_home() -> None:
     meta, body = parse_front((CONTENT / "home.md").read_text(encoding="utf-8"))
     rendered = render_md(body)
-    course = SERIES
-    notes = sorted(NOTES, key=lambda x: x.get("date", ""), reverse=True)[:4]
+    course = published(SERIES)
+    patterns = published(PATTERNS)
+    notes = sorted(published(NOTES), key=lambda x: x.get("date", ""), reverse=True)[:4]
     total_min = sum(int(i.get("duration_min", 0)) for i in course)
 
     note_rows = "".join(
@@ -475,7 +504,7 @@ def build_home() -> None:
         f'<h3><a href="/patterns/{p["slug"]}/">{inline(p["title"])}</a></h3>'
         f'<p>{inline(p.get("description",""))}</p>'
         f'</div>'
-        for p in PATTERNS
+        for p in patterns
     )
 
     content = rendered["html"]
@@ -483,8 +512,8 @@ def build_home() -> None:
     content = content.replace("{{NOTES}}", note_rows)
     content = content.replace("{{COURSE_COUNT}}", str(len(course)))
     content = content.replace("{{COURSE_MINUTES}}", str(total_min))
-    content = content.replace("{{NOTE_COUNT}}", str(len(NOTES)))
-    content = content.replace("{{PATTERN_COUNT}}", str(len(PATTERNS)))
+    content = content.replace("{{NOTE_COUNT}}", str(len(published(NOTES))))
+    content = content.replace("{{PATTERN_COUNT}}", str(len(patterns)))
 
     jsonld = [
         {
@@ -519,7 +548,7 @@ def build_home() -> None:
 def build_patterns_hub() -> None:
     meta, body = parse_front((CONTENT / "patterns.md").read_text(encoding="utf-8"))
     rendered = render_md(body)
-    notes = sorted(PATTERNS, key=lambda x: x["order"])
+    notes = sorted(published(PATTERNS), key=lambda x: x["order"])
 
     cards = "".join(
         f'<a class="note-card" href="/patterns/{p["slug"]}/">'
@@ -573,7 +602,7 @@ def build_series() -> None:
     total_min = sum(int(i.get("duration_min", 0)) for i in SERIES)
 
     rows = ""
-    for m in SERIES:
+    for m in published(SERIES):
         rows += f"""<a class="lesson" href="/inference/{m['slug']}/">
   <span class="lesson-num">{m['order']:02d}</span>
   <span class="lesson-body">
@@ -627,7 +656,7 @@ def build_series() -> None:
 def build_notes_hub() -> None:
     meta, body = parse_front((CONTENT / "notes.md").read_text(encoding="utf-8"))
     rendered = render_md(body)
-    notes = sorted(NOTES, key=lambda x: x.get("date", ""), reverse=True)
+    notes = sorted(published(NOTES), key=lambda x: x.get("date", ""), reverse=True)
 
     cards = ""
     for n in notes:
@@ -695,6 +724,8 @@ def build_article(item: dict, siblings: list[dict], hub_path: str, hub_title: st
         "EMBED": embed,
         "BODY": item["html"],
         "TOC": toc_block,
+        "RAIL_CHECK": (RAIL_CHECK_CARD if any(
+            p["slug"] == "checklist" and not is_draft(p) for p in PAGES) else ""),
         "PREV": pager(prev_item, "prev", "Previous"),
         "NEXT": pager(next_item, "next", "Next"),
         "HUB_PATH": hub_path,
@@ -726,11 +757,12 @@ def build_article(item: dict, siblings: list[dict], hub_path: str, hub_title: st
         title=item["title"] + " · " + SITE["name"],
         description=item.get("description", ""),
         canonical=f"{hub_path}{item['slug']}/",
-        body=page,
+        body=(DRAFT_BANNER + page) if is_draft(item) else page,
         jsonld=jsonld,
         og_type="article",
         og_image=video_thumb(item["video"]) if item.get("video") else None,
         body_class="article",
+        noindex=is_draft(item),
     ))
 
 
@@ -752,22 +784,27 @@ def build_plain_page(page: dict) -> None:
     else:
         rail = ""
 
+    page_html = fill(PAGE, {
+        "KICKER": page.get("kicker", ""),
+        "H1": inline(page["title"]),
+        "LEDE": inline(page.get("lede", "")),
+        "META": page.get("meta", ""),
+        "BODY": page["html"],
+        "TOC": toc_html,
+        "RAIL": rail,
+        "GRID_CLASS": "" if rail else " no-rail",
+    })
+    if is_draft(page):
+        page_html = DRAFT_BANNER + page_html
+
     write_page(OUT / (page["slug"] if page["slug"] != "index" else "") / "index.html", shell(
         title=page.get("seo_title", page["title"]) + " · " + SITE["name"],
         description=page.get("description", ""),
         canonical=path,
-        body=fill(PAGE, {
-            "KICKER": page.get("kicker", ""),
-            "H1": inline(page["title"]),
-            "LEDE": inline(page.get("lede", "")),
-            "META": page.get("meta", ""),
-            "BODY": page["html"],
-            "TOC": toc_html,
-            "RAIL": rail,
-            "GRID_CLASS": "" if rail else " no-rail",
-        }),
+        body=page_html,
         jsonld=jsonld,
         body_class=f"page page-{page['slug']}",
+        noindex=is_draft(page),
     ))
 
 
@@ -776,13 +813,13 @@ def build_sitemap() -> None:
     urls.append(("/patterns/", dt.date.today().isoformat(), "0.9"))
     urls.append(("/inference/", dt.date.today().isoformat(), "0.7"))
     urls.append(("/notes/", dt.date.today().isoformat(), "0.8"))
-    for p in PAGES:
+    for p in published(PAGES):
         urls.append((f"/{p['slug']}/", p.get("updated", dt.date.today().isoformat()), "0.6"))
-    for p in PATTERNS:
+    for p in published(PATTERNS):
         urls.append((f"/patterns/{p['slug']}/", p.get("updated", dt.date.today().isoformat()), "0.9"))
-    for m in SERIES:
+    for m in published(SERIES):
         urls.append((f"/inference/{m['slug']}/", m.get("updated", m.get("date")), "0.7"))
-    for n in NOTES:
+    for n in published(NOTES):
         urls.append((f"/notes/{n['slug']}/", n.get("updated", n.get("date")), "0.8"))
 
     parts = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -808,13 +845,13 @@ def build_sitemap() -> None:
         f"> {SITE['description']}",
         "",
         "## Patterns",
-        *[f"- [{p['title']}]({SITE['url']}/patterns/{p['slug']}/): {p.get('description','')}" for p in PATTERNS],
+        *[f"- [{p['title']}]({SITE['url']}/patterns/{p['slug']}/): {p.get('description','')}" for p in published(PATTERNS)],
         "",
         "## Course",
-        *[f"- [{m['title']}]({SITE['url']}/inference/{m['slug']}/): {m.get('description','')}" for m in SERIES],
+        *[f"- [{m['title']}]({SITE['url']}/inference/{m['slug']}/): {m.get('description','')}" for m in published(SERIES)],
         "",
         "## Field notes",
-        *[f"- [{n['title']}]({SITE['url']}/notes/{n['slug']}/): {n.get('description','')}" for n in NOTES],
+        *[f"- [{n['title']}]({SITE['url']}/notes/{n['slug']}/): {n.get('description','')}" for n in published(NOTES)],
         "",
         f"## Contact\n- Email: {SITE['consulting']['email']}",
         "",
@@ -822,7 +859,8 @@ def build_sitemap() -> None:
 
 
 def build_rss() -> None:
-    items = sorted([*NOTES, *SERIES, *PATTERNS], key=lambda x: x.get("date", ""), reverse=True)[:25]
+    items = sorted([*published(NOTES), *published(SERIES), *published(PATTERNS)],
+                   key=lambda x: x.get("date", ""), reverse=True)[:25]
     entries = []
     for it in items:
         if it["kind"] == "note":
@@ -898,17 +936,112 @@ def main() -> None:
 
     pages = list(OUT.rglob("*.html"))
     words = sum(p.get("wordcount", 0) for p in [*SERIES, *NOTES, *PAGES, *PATTERNS])
-    print(f"built {len(pages)} pages · {words} words of content · {len(PATTERNS)} patterns · {len(SERIES)} lessons · {len(NOTES)} notes")
+    drafts = [p for p in [*SERIES, *NOTES, *PAGES, *PATTERNS] if is_draft(p)]
+    print(f"built {len(pages)} pages · {words} words · {len(PATTERNS)} patterns · "
+          f"{len(SERIES)} lessons · {len(NOTES)} notes")
+    if drafts:
+        print(f"drafts (noindex, excluded from sitemap/feed): "
+              f"{', '.join(d['slug'] for d in drafts)}")
     print(f"output: {OUT}")
 
+    if "--review" in sys.argv:
+        write_review()
+
     if "--serve" in sys.argv:
-        import http.server
-        import socketserver
-        import os
-        os.chdir(OUT)
-        with socketserver.TCPServer(("", 8000), http.server.SimpleHTTPRequestHandler) as httpd:
-            print("serving on http://localhost:8000")
-            httpd.serve_forever()
+        serve()
+
+
+def write_review() -> None:
+    """REVIEW.md — the author's checklist for signing off AI-drafted pages."""
+    groups = [
+        ("Pattern catalogue", "/patterns/", PATTERNS),
+        ("Field notes", "/notes/", NOTES),
+        ("Course lessons", "/inference/", SERIES),
+        ("Pages", "/", PAGES),
+    ]
+    lines = [
+        "# Review queue",
+        "",
+        "Every page on this site was drafted by an AI assistant. Nothing should carry your",
+        "name until you have read it and edited it — that is the whole point of this file.",
+        "",
+        "Work top to bottom. For each page: read it, change what you disagree with, then",
+        "either delete `status: draft` from its frontmatter to publish it, or leave it.",
+        "",
+        "```",
+        "published  = in the sitemap, indexed, listed on the home page",
+        "draft      = built and viewable, but noindex + banner + excluded from sitemap/feed",
+        "```",
+        "",
+        "Highest risk first: pages that make claims about how systems behave, and anything",
+        "that reads as a personal opinion in your voice.",
+        "",
+    ]
+    total = 0
+    for label, base, items in groups:
+        if not items:
+            continue
+        lines += [f"## {label}", "", "| | page | words | status |", "|---|---|---|---|"]
+        for it in items:
+            total += it["wordcount"]
+            status = "draft" if is_draft(it) else "published"
+            path = base.rstrip("/") + f"/{it['slug']}/"
+            lines.append(f"| [ ] | `{path}` — {it['title']} | {it['wordcount']} | {status} |")
+        lines.append("")
+    lines += [
+        "---",
+        "",
+        f"{total} words across {sum(len(i) for _, _, i in groups)} pages. "
+        "At 250 words a minute that is a bit over "
+        f"{round(total / 250 / 60, 1)} hours of reading, plus editing time.",
+        "",
+        "Regenerate this file any time with `python3 build.py --review`.",
+        "",
+    ]
+    (ROOT / "REVIEW.md").write_text("\n".join(lines), encoding="utf-8")
+    print(f"wrote {ROOT / 'REVIEW.md'}")
+
+
+def serve() -> None:
+    import functools
+    import http.server
+    import socketserver
+    import webbrowser
+
+    requested = None
+    if "--port" in sys.argv:
+        try:
+            requested = int(sys.argv[sys.argv.index("--port") + 1])
+        except (IndexError, ValueError):
+            print("--port needs a number, e.g. --port 8100")
+            return
+
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(OUT))
+    socketserver.TCPServer.allow_reuse_address = True
+    ports = [requested] if requested else list(range(8000, 8011))
+    httpd = None
+    for port in ports:
+        try:
+            httpd = socketserver.TCPServer(("", port), handler)
+            break
+        except OSError:
+            continue
+    if httpd is None:
+        print(f"no free port in {ports[0]}–{ports[-1]}. Run: python3 build.py --serve --port 8123")
+        return
+
+    url = f"http://localhost:{httpd.server_address[1]}/"
+    print(f"serving docs/ on {url}    (ctrl-c to stop)", flush=True)
+    try:
+        webbrowser.open(url)
+    except Exception:
+        pass
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nstopped")
+    finally:
+        httpd.server_close()
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 title: The LLM system design checklist
 seo_title: LLM system design checklist — 36 checks before you ship
 description: Thirty-six questions to run against an LLM feature before it goes to production, covering cost, latency, context, state, permissions and release. Written for engineers, not committees.
+status: draft
 lede: Use this before a launch, before a scaling event, and before you accept a model upgrade. Each item is a question with a reason attached, because a checklist you cannot argue with is a checklist nobody uses.
 kicker: Checklist
 meta: 36 checks · 6 sections · updated December 2026

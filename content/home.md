@@ -10,7 +10,7 @@ title: BeyondTokens
       <p class="bench-lede">Anyone can get a demo out of a model. The design work is everything around it: what routes a request, what owns state, what happens when step four of nine fails, and what the expensive path costs when 5% of traffic takes it. This is a catalogue of those decisions — the ones that survive a model swap.</p>
       <div class="bench-actions">
         <a class="btn" href="/patterns/">Read the patterns</a>
-        <a class="btn btn-ghost" href="/checklist/">The 36-check review</a>
+        <a class="btn btn-ghost" href="/notes/">Field notes</a>
       </div>
     </div>
     <aside class="plate" aria-label="Site contents">
@@ -18,7 +18,6 @@ title: BeyondTokens
       <p class="plate-title">System design for LLM products</p>
       <dl style="margin:0">
         <div class="plate-row"><dt>Patterns</dt><dd>{{PATTERN_COUNT}}</dd></div>
-        <div class="plate-row"><dt>Review checks</dt><dd>36</dd></div>
         <div class="plate-row"><dt>Field notes</dt><dd>{{NOTE_COUNT}}</dd></div>
         <div class="plate-row"><dt>Course</dt><dd>{{COURSE_COUNT}} lessons</dd></div>
         <div class="plate-row"><dt>Access</dt><dd class="sig">free, no signup</dd></div>
@@ -40,24 +39,6 @@ title: BeyondTokens
       {{PATTERNS}}
     </div>
     <p style="margin-top:20px"><a class="rail-link" href="/patterns/">The full catalogue →</a></p>
-  </div>
-</section>
-
-<section class="section">
-  <div class="section-inner">
-    <div class="band">
-      <div>
-        <p class="kicker">Free · no email</p>
-        <p class="band-lead">36 questions to run against an LLM feature before it ships.</p>
-        <p style="margin-bottom:22px">Cost, latency, context, state, permissions, release. Each one is a question with the reason attached, so it can be argued with rather than ticked. Written for the engineer who has to answer them, not for a review committee.</p>
-        <a class="btn" href="/checklist/">Open the checklist</a>
-      </div>
-      <div class="band-side">
-        <p>What it catches</p>
-        <p>Shared credentials across agents. Retry rates missing from the cost model. Prompts that grow until they truncate. Tasks that lose work on a deploy. Releases decided by vibe.</p>
-        <p>Each section takes about ten minutes. Run it alone first, then with whoever owns the system.</p>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -90,7 +71,7 @@ title: BeyondTokens
       <div>
         <p class="band-lead">You are paying too much per task, or your p95 is embarrassing, or the agent forgets things it shouldn't.</p>
         <ul>
-          <li><span>01</span><span><strong>Architecture review.</strong> The six sections of the checklist, applied to your system by someone who has read the code and the traces. Findings arrive as a written report with numbers.</span></li>
+          <li><span>01</span><span><strong>Architecture review.</strong> Cost, latency, context, state, permissions and release — applied to your system by someone who has read the code and the traces. Findings arrive as a written report with numbers.</span></li>
           <li><span>02</span><span><strong>Cost and latency audit.</strong> Request-path instrumentation, cost per successful task, and the four decisions that actually move the bill: routing, context discipline, caching, evals.</span></li>
           <li><span>03</span><span><strong>Build sprint.</strong> One deliverable, fixed scope, one to three weeks: an eval harness, a router, a durable agent loop, a retrieval rewrite.</span></li>
         </ul>

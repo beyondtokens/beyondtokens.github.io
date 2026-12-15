@@ -3,7 +3,7 @@
 <channel>
   <title>BeyondTokens</title>
   <link>https://beyondtokens.si</link>
-  <description>Design patterns, review checklists and field notes for engineers building LLM systems: routing, context budgets, durable agent loops, tool permissions and evals. Written by Anukriti Ranjan.</description>
+  <description>Design patterns and field notes for engineers building LLM systems: routing, context budgets, durable agent loops, tool permissions and evals. Written by Anukriti Ranjan.</description>
   <language>en</language>
   <atom:link href="https://beyondtokens.si/rss.xml" rel="self" type="application/rss+xml"/>
   <item>

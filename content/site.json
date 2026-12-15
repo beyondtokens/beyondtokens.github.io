@@ -3,7 +3,7 @@
   "domain": "beyondtokens.si",
   "url": "https://beyondtokens.si",
   "title": "BeyondTokens — system design for LLM products",
-  "description": "Design patterns, review checklists and field notes for engineers building LLM systems: routing, context budgets, durable agent loops, tool permissions and evals. Written by Anukriti Ranjan.",
+  "description": "Design patterns and field notes for engineers building LLM systems: routing, context budgets, durable agent loops, tool permissions and evals. Written by Anukriti Ranjan.",
   "tagline": "Design patterns and field notes for the layer between the model and the product.",
   "author": {
     "name": "Anukriti Ranjan",

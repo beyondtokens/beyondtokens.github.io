@@ -24,11 +24,26 @@ No framework, no node, no build service. One Python file generates `docs/`, whic
 ## Build and preview
 
 ```bash
-python3 build.py            # writes docs/
-python3 build.py --serve    # writes docs/ and serves http://localhost:8000
+python3 build.py                     # writes docs/
+python3 build.py --serve             # writes docs/, serves it, opens a browser
+python3 build.py --serve --port 8123 # if 8000-8010 are taken
+python3 build.py --review            # also writes REVIEW.md (the sign-off queue)
 ```
 
-Requires Python 3.9+. No dependencies to install.
+Requires Python 3.8+. No dependencies to install.
+
+## Draft pages
+
+Add `status: draft` to any page's frontmatter and it is:
+
+- built and viewable, so you can read it locally,
+- marked with a visible "Draft" banner,
+- `noindex,nofollow` so Google never sees it,
+- excluded from `sitemap.xml`, `rss.xml`, `llms.txt`, the home page and the footer.
+
+Delete the line to publish. The build prints which pages are still drafts.
+
+**Why this exists:** every page here was drafted by an AI assistant. A page should only carry your name once you have read it and edited it. `python3 build.py --review` writes `REVIEW.md` — every page in reading order, with word count and status — so the sign-off is a finite job rather than a vibe.
 
 ## Publishing an update
 
@@ -81,6 +96,7 @@ Body text.
 <svg …>…</svg>
 :::
 ```
+
 
 
 
