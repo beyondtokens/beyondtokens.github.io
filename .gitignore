@@ -9,3 +9,9 @@ Thumbs.db
 # local scratch
 video_meta.json
 *.log
+
+# local only — never publish
+OPS.md
+REVIEW.md
+*.local.md
+

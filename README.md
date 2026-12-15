@@ -1,10 +1,11 @@
 # beyondtokens.si
 
-Static site for **BeyondTokens** — the inference course, the field notes, and the consulting page.
-No framework, no node, no build service. One Python file generates `docs/`, which GitHub Pages serves.
+Static site for **BeyondTokens** — system design patterns for LLM products, field
+notes, a foundations course, and the consulting page. No framework, no node, no
+build service. One Python file generates `docs/`, which GitHub Pages serves.
 
 ```
-.                          source
+.
 ├── build.py               generator (stdlib only)
 ├── content/
 │   ├── site.json          name, url, nav, author, contact
@@ -13,11 +14,12 @@ No framework, no node, no build service. One Python file generates `docs/`, whic
 │   ├── notes.md           field-notes hub copy
 │   ├── inference.md       course hub copy
 │   ├── pages/             about, work-with-me, checklist
-│   ├── patterns/          6 design patterns (order: 1–6)
+│   ├── patterns/          design patterns (order: 1–6)
 │   ├── notes/             field notes
-│   └── inference/         8 lessons (order: 0–7)
+│   └── inference/         lessons (order: 0–7)
 ├── templates/             base, article, hub, page
 ├── static/                css, fonts, favicon, og image
+├── brand/                 logo mark, avatars, banner, palette
 └── docs/                  GENERATED — this is what Pages serves
 ```
 
@@ -27,7 +29,7 @@ No framework, no node, no build service. One Python file generates `docs/`, whic
 python3 build.py                     # writes docs/
 python3 build.py --serve             # writes docs/, serves it, opens a browser
 python3 build.py --serve --port 8123 # if 8000-8010 are taken
-python3 build.py --review            # also writes REVIEW.md (the sign-off queue)
+python3 build.py --review            # also writes REVIEW.md (local, gitignored)
 ```
 
 Requires Python 3.8+. No dependencies to install.
@@ -43,7 +45,10 @@ Add `status: draft` to any page's frontmatter and it is:
 
 Delete the line to publish. The build prints which pages are still drafts.
 
-**Why this exists:** every page here was drafted by an AI assistant. A page should only carry your name once you have read it and edited it. `python3 build.py --review` writes `REVIEW.md` — every page in reading order, with word count and status — so the sign-off is a finite job rather than a vibe.
+**Why this exists:** every page here was drafted by an AI assistant. A page should
+only carry your name once you have read it and edited it. `python3 build.py --review`
+writes `REVIEW.md` — every page in reading order, with word count and status — so the
+sign-off is a finite job rather than a vibe.
 
 ## Publishing an update
 
@@ -75,30 +80,18 @@ tags: agent memory, retrieval, vector search
 Body in markdown. `##` headings become the margin contents list.
 ```
 
-Then run the build. The note appears on `/notes/`, on the home page if it is among the four newest, in `rss.xml`, in `sitemap.xml` and in `llms.txt` — all generated.
+Then run the build. The note appears on `/notes/`, on the home page if it is among
+the four newest, in `rss.xml`, in `sitemap.xml` and in `llms.txt` — all generated.
 
-**Writing rules that keep the SEO honest:** put the searched phrase in the title, not in the subtitle. One idea per `##`. Use tables for anything with numbers, because people copy tables. Never publish a lesson page without the written version — a video-only page is invisible to a search engine.
+**Writing rules that keep the SEO honest:** put the searched phrase in the title, not
+in the subtitle. One idea per `##`. Use tables for anything with numbers, because
+people copy tables. Never publish a lesson page without the written version — a
+video-only page is invisible to a search engine.
 
 ## Writing a new lesson
 
-Same frontmatter plus `order: 8`, and put it in `content/inference/`. The course hub, the prev/next pager and the `Course` schema all pick it up from `order`.
-
-## Supported markdown
-
-Deliberately small: headings, paragraphs, bold/italic/inline code, fenced code blocks, lists (one nesting level), tables, blockquotes, links, images, `---` rules, and raw HTML passthrough. Plus three directives:
-
-```markdown
-:::note Label for the margin
-Body text.
-:::
-
-:::fig Caption that appears under the figure
-<svg …>…</svg>
-:::
-```
-
-
-
+Same frontmatter plus `order: 8`, and put it in `content/inference/`. The course hub,
+the prev/next pager and the `Course` schema all pick it up from `order`.
 
 ## Writing a new pattern
 
@@ -125,12 +118,40 @@ tags: ...
 ## Decision rule
 ```
 
-The fixed section order is the point: the **forces** section is what makes it a pattern rather than a tutorial. Keep it.
+The fixed section order is the point: the **forces** section is what makes it a
+pattern rather than a tutorial. Keep it.
+
+## Supported markdown
+
+Deliberately small: headings, paragraphs, bold/italic/inline code, fenced code blocks,
+lists (one nesting level), tables, blockquotes, links, images, `---` rules, and raw HTML
+passthrough. Plus two directives:
+
+```markdown
+:::note Label for the margin
+Body text.
+:::
+
+:::fig Caption that appears under the figure
+<svg …>…</svg>
+:::
+```
 
 ## Design notes
 
-Graphite sheet (`#0B0D0F`), hairline rules, one signal amber (`#FFB224`), no rounded corners anywhere. `Archivo` for voice, `JetBrains Mono` for every number, label and table header — both self-hosted and subset to latin, so no third-party font request.
+Graphite sheet (`#0B0D0F`), hairline rules, one signal amber (`#FFB224`), no rounded
+corners anywhere. `Archivo` for voice, `JetBrains Mono` for every number, label and
+table header — both self-hosted and subset to latin, so no third-party font request.
 
-The recurring device is the **spec plate** and the **rule-and-number** pairing: values sit in mono, right-aligned, joined to their label by dotted leaders, the way a datasheet does it. Prose headings auto-number via CSS counters, so nothing has to be renumbered by hand.
+The recurring device is the **spec plate** and the **rule-and-number** pairing: values
+sit in mono, right-aligned, joined to their label by dotted leaders, the way a datasheet
+does it. Prose headings auto-number via CSS counters, so nothing has to be renumbered by
+hand.
 
-Dark only, by choice. There is no theme toggle to maintain and no flash of the wrong theme.
+Dark only, by choice. There is no theme toggle to maintain and no flash of the wrong
+theme.
+
+## Not in this repo
+
+Hosting, DNS, mailbox and account details are kept in `OPS.md` on the author's machine.
+That file is gitignored on purpose — ops notes do not belong in a public repository.
