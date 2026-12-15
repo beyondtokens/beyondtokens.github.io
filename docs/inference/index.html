@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How LLM Inference Actually Works · BeyondTokens</title>
+<meta name="description" content="A free written course on the inference stack behind every LLM API — prefill and decode, KV cache arithmetic, GPU memory ceilings, continuous batching, vLLM vs SGLang, multi-GPU parallelism, and the cost per million tokens.">
+<link rel="canonical" href="https://beyondtokens.si/inference/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How LLM Inference Actually Works · BeyondTokens">
+<meta property="og:description" content="A free written course on the inference stack behind every LLM API — prefill and decode, KV cache arithmetic, GPU memory ceilings, continuous batching, vLLM vs SGLang, multi-GPU parallelism, and the cost per million tokens.">
+<meta property="og:url" content="https://beyondtokens.si/inference/">
+<meta property="og:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="How LLM Inference Actually Works · BeyondTokens">
+<meta name="twitter:description" content="A free written course on the inference stack behind every LLM API — prefill and decode, KV cache arithmetic, GPU memory ceilings, continuous batching, vLLM vs SGLang, multi-GPU parallelism, and the cost per million tokens.">
+<meta name="twitter:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Course","name":"How LLM Inference Actually Works","description":"A free written course on the inference stack behind every LLM API — prefill and decode, KV cache arithmetic, GPU memory ceilings, continuous batching, vLLM vs SGLang, multi-GPU parallelism, and the cost per million tokens.","url":"https://beyondtokens.si/inference/","provider":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"isAccessibleForFree":true,"numberOfCredits":0,"hasPart":[{"@type":"LearningResource","name":"How LLM inference actually works","url":"https://beyondtokens.si/inference/how-llm-inference-actually-works/","timeRequired":"PT11M"},{"@type":"LearningResource","name":"Prefill vs decode — the two halves of every LLM request","url":"https://beyondtokens.si/inference/prefill-vs-decode-latency-throughput/","timeRequired":"PT11M"},{"@type":"LearningResource","name":"GPU memory, FLOPs, and the real limits of LLM inference","url":"https://beyondtokens.si/inference/gpu-memory-flops-limits/","timeRequired":"PT12M"},{"@type":"LearningResource","name":"Attention and the KV cache at inference time","url":"https://beyondtokens.si/inference/attention-and-kv-cache/","timeRequired":"PT13M"},{"@type":"LearningResource","name":"Serving many users on one GPU — how batching actually works","url":"https://beyondtokens.si/inference/continuous-batching-many-users/","timeRequired":"PT12M"},{"@type":"LearningResource","name":"vLLM vs SGLang — what actually differs inside an inference engine","url":"https://beyondtokens.si/inference/vllm-vs-sglang/","timeRequired":"PT12M"},{"@type":"LearningResource","name":"Multi-GPU inference — tensor, pipeline and expert parallelism","url":"https://beyondtokens.si/inference/multi-gpu-parallelism/","timeRequired":"PT13M"},{"@type":"LearningResource","name":"How to size and cost an LLM inference deployment","url":"https://beyondtokens.si/inference/size-and-cost-a-deployment/","timeRequired":"PT12M"}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Inference course","item":"https://beyondtokens.si/inference/"}]}]}</script>
+</head>
+<body class="hub">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/" class="is-current">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<header class="hub-head wrap">
+  <p class="kicker">Course · free · no signup</p>
+  <h1 class="hub-title">How LLM Inference Actually Works</h1>
+  <p class="hub-lede">Most engineers learn the transformer from the training side, then meet inference as a billing line item. This course is the other half — what happens between your HTTP request and the streamed token, and why the numbers come out the way they do.</p>
+  <p class="hub-meta">8 lessons · 96 minutes of video · written versions included</p>
+</header>
+<div class="wrap hub-body">
+  <p>Every LLM product eventually hits the same wall: the model is fine, but the thing serving it is slow, expensive, or falling over under load. The people who can reason about that wall get to make different decisions than the people who can't.</p>
+<p>This course is the version I wish existed when I started pulling apart serving stacks. It is deliberately narrow. No transformers-from-scratch, no training, no fine-tuning. Only the machinery that runs after a model is trained and before a user sees a word.</p>
+<aside class="note"><p class="note-label">How to use it</p><p>Read the written lesson first — it is the part you can search, quote and skim. Then watch the video if you want the diagrams moving. Each lesson stands alone, but 01, 02 and 03 build the vocabulary the rest of the course assumes.</p></aside>
+<h2 id="what-you-need-to-know-already">What you need to know already</h2>
+<p>You should be comfortable with what a neural network layer does, what a token is, and roughly what a GPU is good at. You do not need linear algebra beyond matrix multiplication meaning "a lot of multiply-adds", and you do not need to have served a model before.</p>
+<hr class="rule">
+<h2 id="the-lessons">The lessons</h2>
+<p><a class="lesson" href="/inference/how-llm-inference-actually-works/">
+  <span class="lesson-num">00</span>
+  <span class="lesson-body">
+    <span class="lesson-title">How LLM inference actually works</span>
+    <span class="lesson-desc">The full path from HTTP request to streamed token — tokenization, prefill, decode, the KV cache, and the two different bottlenecks that set your latency and your bill.</span>
+  </span>
+  <span class="lesson-meta">11:08</span>
+</a><a class="lesson" href="/inference/prefill-vs-decode-latency-throughput/">
+  <span class="lesson-num">01</span>
+  <span class="lesson-body">
+    <span class="lesson-title">Prefill vs decode — the two halves of every LLM request</span>
+    <span class="lesson-desc">Why the first token is slow and the rest are slow for an entirely different reason, plus the latency metrics (TTFT, TPOT, goodput) that actually describe your user's experience.</span>
+  </span>
+  <span class="lesson-meta">10:42</span>
+</a><a class="lesson" href="/inference/gpu-memory-flops-limits/">
+  <span class="lesson-num">02</span>
+  <span class="lesson-body">
+    <span class="lesson-title">GPU memory, FLOPs, and the real limits of LLM inference</span>
+    <span class="lesson-desc">The memory budget equation that decides how many users fit on a GPU, why TFLOPS comparisons mislead, and how to size a model to hardware without guessing.</span>
+  </span>
+  <span class="lesson-meta">12:28</span>
+</a><a class="lesson" href="/inference/attention-and-kv-cache/">
+  <span class="lesson-num">03</span>
+  <span class="lesson-body">
+    <span class="lesson-title">Attention and the KV cache at inference time</span>
+    <span class="lesson-desc">The exact KV cache formula, what grouped-query attention does to it, how paged allocation fixes fragmentation, and why your context window is really a memory budget.</span>
+  </span>
+  <span class="lesson-meta">12:56</span>
+</a><a class="lesson" href="/inference/continuous-batching-many-users/">
+  <span class="lesson-num">04</span>
+  <span class="lesson-body">
+    <span class="lesson-title">Serving many users on one GPU — how batching actually works</span>
+    <span class="lesson-desc">Static batching, continuous batching, prefill-decode interference and chunked prefill — the scheduler decisions that turn one GPU into a service and set your tail latency.</span>
+  </span>
+  <span class="lesson-meta">12:02</span>
+</a><a class="lesson" href="/inference/vllm-vs-sglang/">
+  <span class="lesson-num">05</span>
+  <span class="lesson-body">
+    <span class="lesson-title">vLLM vs SGLang — what actually differs inside an inference engine</span>
+    <span class="lesson-desc">PagedAttention versus RadixAttention, prefix reuse, structured output, and how to choose a serving engine on evidence instead of take-home benchmarks.</span>
+  </span>
+  <span class="lesson-meta">12:10</span>
+</a><a class="lesson" href="/inference/multi-gpu-parallelism/">
+  <span class="lesson-num">06</span>
+  <span class="lesson-body">
+    <span class="lesson-title">Multi-GPU inference — tensor, pipeline and expert parallelism</span>
+    <span class="lesson-desc">What each parallelism strategy splits, what it costs in communication, and the rules for combining them without building a cluster that talks more than it computes.</span>
+  </span>
+  <span class="lesson-meta">12:41</span>
+</a><a class="lesson" href="/inference/size-and-cost-a-deployment/">
+  <span class="lesson-num">07</span>
+  <span class="lesson-body">
+    <span class="lesson-title">How to size and cost an LLM inference deployment</span>
+    <span class="lesson-desc">A six-step procedure that turns a latency target and a traffic estimate into a GPU count and a cost per million tokens — plus the hidden costs that make self-hosting lose to an API.</span>
+  </span>
+  <span class="lesson-meta">12:23</span>
+</a></p>
+<hr class="rule">
+<h2 id="what-you-will-be-able-to-do-afterwards">What you will be able to do afterwards</h2>
+<ul class="list"><li>Read a GPU spec sheet and say what it implies for your model, instead of comparing TFLOPS.</li><li>Estimate KV cache size, context limits and concurrent user count on the back of an envelope.</li><li>Explain why your first token takes 900 ms and the rest arrive at 40 tokens per second — and which of the two you can actually fix.</li><li>Choose between a managed API, a self-hosted engine, and a bigger GPU with an argument that survives a finance review.</li><li>Compute cost per million tokens from first principles, including the capacity you pay for and never use.</li></ul>
+<h2 id="what-this-course-does-not-cover">What this course does not cover</h2>
+<p>Training, fine-tuning, RLHF, and anything to do with diffusion or image models. It also does not cover the vendor-specific quirks of any single cloud. The numbers use H100 SXM as the reference GPU because it is the most documented, and the arithmetic transfers to whatever you are actually renting.</p>
+</div>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

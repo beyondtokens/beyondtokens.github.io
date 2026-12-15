@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why single-agent loops plateau — and what replaces them · BeyondTokens</title>
+<meta name="description" content="One agent with a long tool loop hits three walls at once: context, error accumulation and serial latency. Planner-and-subagent architectures are a workaround for all three — with their own bill.">
+<link rel="canonical" href="https://beyondtokens.si/notes/super-agent-architecture/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Why single-agent loops plateau — and what replaces them · BeyondTokens">
+<meta property="og:description" content="One agent with a long tool loop hits three walls at once: context, error accumulation and serial latency. Planner-and-subagent architectures are a workaround for all three — with their own bill.">
+<meta property="og:url" content="https://beyondtokens.si/notes/super-agent-architecture/">
+<meta property="og:image" content="https://i.ytimg.com/vi/XkvbpjUwR84/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="Why single-agent loops plateau — and what replaces them · BeyondTokens">
+<meta name="twitter:description" content="One agent with a long tool loop hits three walls at once: context, error accumulation and serial latency. Planner-and-subagent architectures are a workaround for all three — with their own bill.">
+<meta name="twitter:image" content="https://i.ytimg.com/vi/XkvbpjUwR84/maxresdefault.jpg">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Why single-agent loops plateau — and what replaces them","description":"One agent with a long tool loop hits three walls at once: context, error accumulation and serial latency. Planner-and-subagent architectures are a workaround for all three — with their own bill.","datePublished":"2026-11-02","dateModified":"2026-11-02","url":"https://beyondtokens.si/notes/super-agent-architecture/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":824,"keywords":"","isPartOf":{"@type":"Course","name":"Field notes","url":"https://beyondtokens.si/notes/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Field notes","item":"https://beyondtokens.si/notes/"},{"@type":"ListItem","position":3,"name":"Why single-agent loops plateau — and what replaces them","item":"https://beyondtokens.si/notes/super-agent-architecture/"}]},{"@type":"VideoObject","name":"Why single-agent loops plateau — and what replaces them","description":"One agent with a long tool loop hits three walls at once: context, error accumulation and serial latency. Planner-and-subagent architectures are a workaround for all three — with their own bill.","thumbnailUrl":["https://i.ytimg.com/vi/XkvbpjUwR84/maxresdefault.jpg"],"uploadDate":"2026-11-02T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/XkvbpjUwR84","url":"https://www.youtube.com/watch?v=XkvbpjUwR84","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Architecture</p>
+    <h1 class="article-title">Why single-agent loops plateau — and what replaces them</h1>
+    <p class="article-lede">The architecture in the video — a planner that decomposes work and sub-agents that execute it — is the field's answer to a real limit. It is worth understanding which limit, because it decides whether you need it.</p>
+    <p class="article-meta">2 November 2026 · 14:16 · 824 words</p>
+  </header>
+
+  <div class="player" data-video="XkvbpjUwR84" data-title="Why single-agent loops plateau — and what replaces them">
+  <a class="player-poster" href="https://www.youtube.com/watch?v=XkvbpjUwR84" target="_blank" rel="noopener" aria-label="Play: Why single-agent loops plateau — and what replaces them">
+    <img src="https://i.ytimg.com/vi/XkvbpjUwR84/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
+    <span class="player-play" aria-hidden="true"></span>
+    <span class="player-meta">@BeyondTokensLab · watch on YouTube</span>
+  </a>
+</div>
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="the-wall-a-loop-hits">The wall a loop hits</h2>
+<p>A single agent loop — think, call tool, observe, repeat — works impressively for a while and then stops improving. Three things degrade at once, and they are worth separating because they have different fixes.</p>
+<p><strong>Context saturation.</strong> Every step appends to the transcript. Tool outputs are verbose. By step 40 the context is dominated by history, the cost per step has tripled, and the model's attention is spread across hundreds of irrelevant observations. Its accuracy falls, not because it is a worse model, but because the prompt is now mostly noise.</p>
+<p><strong>Error accumulation.</strong> Each step conditions on the last. A misread tool output at step 6 is load-bearing by step 15. There is no mechanism that says "that earlier conclusion was wrong" — the loop only moves forward.</p>
+<p><strong>Serial latency.</strong> Steps run one after another. Ten tool calls is ten round trips. For tasks that are genuinely parallel, the loop wastes wall-clock time that no amount of prompt engineering recovers.</p>
+<h2 id="what-the-planner-sub-agent-split-changes">What the planner/sub-agent split changes</h2>
+<p>Decompose the task into a plan, then run sub-agents on independent sub-tasks with <strong>their own context windows</strong>, returning compressed results to the planner.</p>
+<p>That single change addresses all three:</p>
+<ul class="list"><li><strong>Context:</strong> each sub-agent sees only what it needs. The planner holds a summary, not the full transcript of every tool output.</li><li><strong>Errors:</strong> a failed sub-task is a bounded, retryable unit that produces a failure message instead of corrupting shared state. Isolation contains the blast radius.</li><li><strong>Latency:</strong> independent sub-tasks run concurrently, and the wall clock becomes the max of the branches instead of the sum.</li></ul>
+<p>The cost is equally clear: you have added a coordination layer, and coordination is where multi-agent systems fail. A planner with a bad decomposition will run five sub-agents confidently in the wrong direction.</p>
+<h2 id="the-economics">The economics</h2>
+<div class="table-wrap"><table><thead><tr><th></th><th>Single loop</th><th>Planner + sub-agents</th></tr></thead><tbody><tr><td>Tokens per task</td><td>lower</td><td>higher (duplicated instructions, summaries)</td></tr><tr><td>Latency</td><td>sum of steps</td><td>max of parallel branches</td></tr><tr><td>Cost predictability</td><td>high</td><td>lower — planning can fan out</td></tr><tr><td>Failure mode</td><td>slow drift, context rot</td><td>confident wrong decomposition</td></tr><tr><td>Debuggability</td><td>one transcript</td><td>need per-agent traces</td></tr></tbody></table></div>
+<p>If your tasks are short and serial, the split is pure overhead. If your tasks are broad — research, multi-file changes, parallel data gathering — it is the only way to get past a certain size.</p>
+<h2 id="the-decomposition-is-the-product">The decomposition is the product</h2>
+<p>The part people underinvest in is the plan. A good decomposition has three properties:</p>
+<ol class="list"><li><strong>Sub-tasks are genuinely independent.</strong> If B needs A's output, running them in parallel is wrong. Sequencing is a plan decision, not a scheduling detail.</li><li><strong>Each has a contract.</strong> What goes in, what comes out, what "done" means. Without a contract, the planner cannot verify the result and the sub-agent cannot know when to stop.</li><li><strong>Each is small enough to fit comfortably in one context.</strong> The whole point is context isolation; a sub-agent that ingests everything has thrown away the benefit.</li></ol>
+<p>The architecture that works is closer to a compiler than to a conversation: decompose, dispatch with explicit interfaces, and validate the returned artefact — not free-form agents chatting with each other.</p>
+<aside class="note"><p class="note-label">The failure I would test for first</p><p>Give the system a task with one impossible sub-task. A good decomposition surfaces "this part failed, here is why" and completes the rest. A bad one either loops on the impossible part until the budget dies, or hallucinates a result and builds on it. That single test tells you more about the architecture than any benchmark.</p></aside>
+<h2 id="where-it-breaks">Where it breaks</h2>
+<ul class="list"><li><strong>Token multiplication.</strong> Every sub-agent needs the task statement, the constraints, and the tools. Five sub-agents can be 3–5× the tokens of a single loop on a task that did not need splitting.</li><li><strong>Summary loss.</strong> The planner only sees compressed returns. Facts that mattered get dropped in the compression, and the planner then makes a decision on an incomplete picture — with full confidence.</li><li><strong>Lost global state.</strong> Sub-agents that each mutate their own state produce an inconsistent world. Someone has to own the write path.</li><li><strong>Plan rigidity.</strong> The plan is produced before execution. When reality diverges — and it does — either the planner replans (expensive) or the sub-agents improvise (uncontrolled).</li><li><strong>Observability collapse.</strong> Six agents, six traces, one user-visible bug. Without correlation IDs across the hierarchy, you cannot reconstruct what happened.</li></ul>
+<h2 id="what-i-would-ask-a-team">What I would ask a team</h2>
+<ul class="list"><li>What is the p95 number of steps in a single loop today? (If it is under 10, you probably do not need this.)</li><li>Does the plan get validated before dispatch, or executed blindly?</li><li>What is the contract for a sub-agent's return value, and what happens when it is empty?</li><li>Can you attribute a final answer to the sub-agents that produced it?</li></ul>
+<p>Multi-agent architectures are not a smarter model. They are a context and concurrency strategy with a coordination cost. Choose them for the strategy, and budget for the cost.</p>
+      <nav class="pager" aria-label="More in this series">
+        <a class="pager-link pager-prev" href="/notes/agent-memory-vs-plain-search/"><span class="pager-label">Previous</span><span class="pager-title">Why fancy agent memory loses to plain search</span></a>
+        
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#the-wall-a-loop-hits">The wall a loop hits</a><a class="toc-item toc-l2" href="#what-the-planner-sub-agent-split-changes">What the planner/sub-agent split changes</a><a class="toc-item toc-l2" href="#the-economics">The economics</a><a class="toc-item toc-l2" href="#the-decomposition-is-the-product">The decomposition is the product</a><a class="toc-item toc-l2" href="#where-it-breaks">Where it breaks</a><a class="toc-item toc-l2" href="#what-i-would-ask-a-team">What I would ask a team</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/notes/">Field notes</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

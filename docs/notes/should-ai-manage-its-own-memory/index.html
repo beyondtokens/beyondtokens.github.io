@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Should an AI manage its own memory? · BeyondTokens</title>
+<meta name="description" content="Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.">
+<link rel="canonical" href="https://beyondtokens.si/notes/should-ai-manage-its-own-memory/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Should an AI manage its own memory? · BeyondTokens">
+<meta property="og:description" content="Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.">
+<meta property="og:url" content="https://beyondtokens.si/notes/should-ai-manage-its-own-memory/">
+<meta property="og:image" content="https://i.ytimg.com/vi/TQvW3kWhtYo/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="Should an AI manage its own memory? · BeyondTokens">
+<meta name="twitter:description" content="Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.">
+<meta name="twitter:image" content="https://i.ytimg.com/vi/TQvW3kWhtYo/maxresdefault.jpg">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Should an AI manage its own memory?","description":"Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.","datePublished":"2026-11-27","dateModified":"2026-11-27","url":"https://beyondtokens.si/notes/should-ai-manage-its-own-memory/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":797,"keywords":"agent memory, context management, evals, autonomous agents","isPartOf":{"@type":"Course","name":"Field notes","url":"https://beyondtokens.si/notes/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Field notes","item":"https://beyondtokens.si/notes/"},{"@type":"ListItem","position":3,"name":"Should an AI manage its own memory?","item":"https://beyondtokens.si/notes/should-ai-manage-its-own-memory/"}]},{"@type":"VideoObject","name":"Should an AI manage its own memory?","description":"Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.","thumbnailUrl":["https://i.ytimg.com/vi/TQvW3kWhtYo/maxresdefault.jpg"],"uploadDate":"2026-11-27T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/TQvW3kWhtYo","url":"https://www.youtube.com/watch?v=TQvW3kWhtYo","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Memory</p>
+    <h1 class="article-title">Should an AI manage its own memory?</h1>
+    <p class="article-lede">A model that decides what to keep sounds like compression. In practice it is an unsupervised write into a store you will be judged on later, and the failure is silent.</p>
+    <p class="article-meta">27 November 2026 · 15:12 · 797 words</p>
+  </header>
+
+  <div class="player" data-video="TQvW3kWhtYo" data-title="Should an AI manage its own memory?">
+  <a class="player-poster" href="https://www.youtube.com/watch?v=TQvW3kWhtYo" target="_blank" rel="noopener" aria-label="Play: Should an AI manage its own memory?">
+    <img src="https://i.ytimg.com/vi/TQvW3kWhtYo/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
+    <span class="player-play" aria-hidden="true"></span>
+    <span class="player-meta">@BeyondTokensLab · watch on YouTube</span>
+  </a>
+</div>
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="the-appeal">The appeal</h2>
+<p>Context is expensive and finite. If the model could decide what to keep — summarise the important parts, drop the rest, note a fact for later — you would get unbounded conversation at bounded cost. That is a genuinely attractive trade, and it is why the idea keeps coming back in new packaging.</p>
+<p>The NVIDIA experiment in the video is one attempt at making the model an active participant in its own context management rather than a passive consumer of whatever the application assembled.</p>
+<h2 id="three-ways-to-manage-context-in-order-of-how-much-you-trust-the-model">Three ways to manage context, in order of how much you trust the model</h2>
+<p><strong>1. Deterministic policy.</strong> The application decides: keep the last N turns verbatim, keep a rolling summary, pin the system prompt, retrieve by query. Predictable, testable, boring. You can write a unit test for it.</p>
+<p><strong>2. Model-assisted compression.</strong> The model summarises at a boundary you choose — after every 10 turns, when context exceeds 60% of the window. Still one call, still triggered by your code, but the content decision is the model's.</p>
+<p><strong>3. Model-driven memory.</strong> The model decides when to write, what to write, and when to retrieve. Maximum flexibility, minimum predictability, and the option that produces the strangest production failures.</p>
+<p>Most teams should be at 1, moving to 2 for long conversations. Level 3 is worth it when the agent genuinely runs long-lived work with many interleaved threads — and even then, only with heavy instrumentation.</p>
+<h2 id="why-model-driven-memory-is-hard">Why model-driven memory is hard</h2>
+<p><strong>The write is unsupervised.</strong> At write time, the model thinks a fact matters. At read time, three weeks later, you discover it kept the wrong thing and dropped the constraint that made the task solvable. There is no error at write time, which means no alert.</p>
+<p><strong>The decision is invisible.</strong> A deterministic policy that drops turn 4 is inspectable. A model that decided your customer's timezone was not worth remembering left no trace of the decision — only its consequence, much later, as a wrong answer.</p>
+<p><strong>Compression is lossy in ways evals miss.</strong> If your eval set is single-session, it cannot detect that the memory layer was the problem. You need multi-session evaluations with a known ground truth about what must survive, and almost nobody builds those.</p>
+<p><strong>Cost hides in the wrong place.</strong> Self-managed memory saves input tokens and spends them on extraction calls. Whether it is cheaper depends on turn count, not on token price — so the savings claim is workload-specific and rarely measured.</p>
+<h2 id="what-a-defensible-design-looks-like">What a defensible design looks like</h2>
+<p>If you are going to let the model participate, constrain it:</p>
+<ul class="list"><li><strong>Separate the decision from the write.</strong> The model proposes a memory operation; your code applies it, with schema validation and a record of what changed. Never let the model write unstructured text into a store you later retrieve from.</li><li><strong>Make it deletable.</strong> Every memory row needs a subject, a timestamp, and a way to expire. "Forget user X" must be one query, not an archaeology project.</li><li><strong>Retrieve, then verify.</strong> When a memory is used to answer, keep the retrieved fact visible in the trace so a bad answer is attributable.</li><li><strong>Pin what must never be dropped.</strong> Identity, constraints, and safety instructions stay in a fixed block. Summarisation is for narrative, not for rules.</li></ul>
+<aside class="note"><p class="note-label">The eval you need before shipping this</p><p>Write 30 multi-session scenarios where a specific fact must survive to session 3, and 30 where a fact must be <em>forgotten</em> after it is superseded. Run them after every change to the memory policy. Without this, you are shipping an unsupervised learner into a system where correctness is the product.</p></aside>
+<h2 id="where-it-breaks">Where it breaks</h2>
+<ul class="list"><li><strong>Hallucinated memory.</strong> The model writes a summary that contains a fact nobody said, and later treats it as ground truth. This is worse than forgetting, because it is confident.</li><li><strong>Recursive summarisation drift.</strong> Summary of a summary of a summary. Each pass is reasonable; after five passes the conversation is a plausible fiction.</li><li><strong>Memory as an attack surface.</strong> Anything that can put text into the context can try to get it written into long-term memory. That is prompt injection with persistence, and it outlives the session.</li><li><strong>Unbounded growth.</strong> The model decides to remember everything, because remembering is locally safe — which is exactly the failure mode memory was supposed to fix.</li></ul>
+<h2 id="what-i-would-ask-a-team">What I would ask a team</h2>
+<ul class="list"><li>What triggered this write, and can you see the decision in the trace?</li><li>If the store were emptied tonight, what would break tomorrow?</li><li>How do you delete a fact about a specific person?</li><li>What happens when a memory contradicts the current conversation?</li></ul>
+<p>Self-managing memory is a reasonable research direction and a risky product default. The teams that get it right tend to have one thing in common: they can measure what was remembered, and prove it.</p>
+      <nav class="pager" aria-label="More in this series">
+        <a class="pager-link pager-prev" href="/notes/agent-substrate-on-kubernetes/"><span class="pager-label">Previous</span><span class="pager-title">Run thousands of agents on Kubernetes — what actually gets hard</span></a>
+        <a class="pager-link pager-next" href="/notes/always-on-agents-event-driven/"><span class="pager-label">Next</span><span class="pager-title">The agent that's never really on — event-driven runtimes</span></a>
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#the-appeal">The appeal</a><a class="toc-item toc-l2" href="#three-ways-to-manage-context-in-order-of-how-much-you-trust-the-model">Three ways to manage context, in order of how much you trust the model</a><a class="toc-item toc-l2" href="#why-model-driven-memory-is-hard">Why model-driven memory is hard</a><a class="toc-item toc-l2" href="#what-a-defensible-design-looks-like">What a defensible design looks like</a><a class="toc-item toc-l2" href="#where-it-breaks">Where it breaks</a><a class="toc-item toc-l2" href="#what-i-would-ask-a-team">What I would ask a team</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/notes/">Field notes</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

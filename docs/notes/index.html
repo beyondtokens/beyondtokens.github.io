@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field notes · BeyondTokens</title>
+<meta name="description" content="Engineering notes on agent systems — memory, identity, orchestration and always-on runtimes. What the new infrastructure solves, what it costs, and where it breaks in a real stack.">
+<link rel="canonical" href="https://beyondtokens.si/notes/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Field notes · BeyondTokens">
+<meta property="og:description" content="Engineering notes on agent systems — memory, identity, orchestration and always-on runtimes. What the new infrastructure solves, what it costs, and where it breaks in a real stack.">
+<meta property="og:url" content="https://beyondtokens.si/notes/">
+<meta property="og:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="Field notes · BeyondTokens">
+<meta name="twitter:description" content="Engineering notes on agent systems — memory, identity, orchestration and always-on runtimes. What the new infrastructure solves, what it costs, and where it breaks in a real stack.">
+<meta name="twitter:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Field notes","item":"https://beyondtokens.si/notes/"}]}]}</script>
+</head>
+<body class="hub">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/" class="is-current">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<header class="hub-head wrap">
+  <p class="kicker">Field notes · 6 entries</p>
+  <h1 class="hub-title">Field notes</h1>
+  <p class="hub-lede">A new agent framework or paper lands every week, and most coverage tells you what it claims rather than what it changes. These are the notes I write after reading the thing: the problem it is actually solving, the cost it moves, and the failure mode it introduces.</p>
+  <p class="hub-meta">Teardowns of agent systems, memory, identity and orchestration</p>
+</header>
+<div class="wrap hub-body">
+  <h2 id="what-these-notes-are">What these notes are</h2>
+<p>Each note is written to answer three questions, in this order:</p>
+<ol class="list"><li><strong>What was the actual problem?</strong> Not the marketing framing — the engineering constraint that made someone build this.</li><li><strong>What is the mechanism?</strong> Short enough to hold in your head, specific enough to argue with.</li><li><strong>Where does it break?</strong> Every design that solves concurrency, memory or identity creates a new failure surface. That is the part that matters when you are choosing.</li></ol>
+<aside class="note"><p class="note-label">Why not just watch the video</p><p>Because you cannot search a video. Each note links to the video walkthrough for the same material — the video gives you the moving diagram, the note gives you the paragraph you can send to a colleague at 11pm.</p></aside>
+<h2 id="the-bias-in-the-selection">The bias in the selection</h2>
+<p>I pick things that touch the parts of an LLM product that are expensive to get wrong: how state is stored and retrieved, how agents are identified and authorised, how work is scheduled, and what happens when the model is not the bottleneck. I am not covering image, video or speech models here — that is a different set of constraints and I do not work on them.</p>
+<hr class="rule">
+<p><a class="note-card" href="/notes/agents-should-not-share-api-keys/">
+  <span class="note-card-date">9 December 2026</span>
+  <span class="note-card-title">Your agents shouldn't share one API key</span>
+  <span class="note-card-desc">Static API keys have no subject and no scope. Once you run more than a handful of agents, that becomes an audit problem, a blast-radius problem, and eventually an incident.</span>
+  <span class="note-card-tags">agent identity · api keys · oauth · workload identity · security</span>
+</a><a class="note-card" href="/notes/agent-substrate-on-kubernetes/">
+  <span class="note-card-date">29 November 2026</span>
+  <span class="note-card-title">Run thousands of agents on Kubernetes — what actually gets hard</span>
+  <span class="note-card-desc">Kubernetes already schedules containers well. The interesting problem with agent fleets is not compute, it is state, identity, cold start and the cost of being idle.</span>
+  <span class="note-card-tags">kubernetes · agent runtime · cold start · state · sandboxing</span>
+</a><a class="note-card" href="/notes/should-ai-manage-its-own-memory/">
+  <span class="note-card-date">27 November 2026</span>
+  <span class="note-card-title">Should an AI manage its own memory?</span>
+  <span class="note-card-desc">Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.</span>
+  <span class="note-card-tags">agent memory · context management · evals · autonomous agents</span>
+</a><a class="note-card" href="/notes/always-on-agents-event-driven/">
+  <span class="note-card-date">16 November 2026</span>
+  <span class="note-card-title">The agent that's never really on — event-driven runtimes</span>
+  <span class="note-card-desc">Always-on agents are mostly off. The design question is what wakes them, what they forget between wakes, and why durable execution is the part that decides whether they work.</span>
+  <span class="note-card-tags">agent runtime · event driven · durable execution · scheduling · cost</span>
+</a><a class="note-card" href="/notes/agent-memory-vs-plain-search/">
+  <span class="note-card-date">8 November 2026</span>
+  <span class="note-card-title">Why fancy agent memory loses to plain search</span>
+  <span class="note-card-desc">Vector stores, knowledge graphs and memory layers all compete with a boring baseline — put the text in the context window and search it well. Most memory systems lose that fight, and knowing why tells you when they win.</span>
+  <span class="note-card-tags">agent memory · retrieval · vector search · rag · context</span>
+</a><a class="note-card" href="/notes/super-agent-architecture/">
+  <span class="note-card-date">2 November 2026</span>
+  <span class="note-card-title">Why single-agent loops plateau — and what replaces them</span>
+  <span class="note-card-desc">One agent with a long tool loop hits three walls at once: context, error accumulation and serial latency. Planner-and-subagent architectures are a workaround for all three — with their own bill.</span>
+  <span class="note-card-tags"></span>
+</a></p>
+</div>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

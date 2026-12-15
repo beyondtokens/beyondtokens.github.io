@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>BeyondTokens</title>
+  <link>https://beyondtokens.si</link>
+  <description>Long-form teardowns of how large language models actually run: inference stacks, agent runtimes, and the numbers that decide what you pay. Written by Anukriti Ranjan.</description>
+  <language>en</language>
+  <atom:link href="https://beyondtokens.si/rss.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Your agents shouldn&#x27;t share one API key</title>
+    <link>https://beyondtokens.si/notes/agents-should-not-share-api-keys/</link>
+    <guid>https://beyondtokens.si/notes/agents-should-not-share-api-keys/</guid>
+    <pubDate>2026-12-09T09:00:00+00:00</pubDate>
+    <description>Static API keys have no subject and no scope. Once you run more than a handful of agents, that becomes an audit problem, a blast-radius problem, and eventually an incident.</description>
+  </item>
+  <item>
+    <title>Run thousands of agents on Kubernetes — what actually gets hard</title>
+    <link>https://beyondtokens.si/notes/agent-substrate-on-kubernetes/</link>
+    <guid>https://beyondtokens.si/notes/agent-substrate-on-kubernetes/</guid>
+    <pubDate>2026-11-29T09:00:00+00:00</pubDate>
+    <description>Kubernetes already schedules containers well. The interesting problem with agent fleets is not compute, it is state, identity, cold start and the cost of being idle.</description>
+  </item>
+  <item>
+    <title>Should an AI manage its own memory?</title>
+    <link>https://beyondtokens.si/notes/should-ai-manage-its-own-memory/</link>
+    <guid>https://beyondtokens.si/notes/should-ai-manage-its-own-memory/</guid>
+    <pubDate>2026-11-27T09:00:00+00:00</pubDate>
+    <description>Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.</description>
+  </item>
+  <item>
+    <title>The agent that&#x27;s never really on — event-driven runtimes</title>
+    <link>https://beyondtokens.si/notes/always-on-agents-event-driven/</link>
+    <guid>https://beyondtokens.si/notes/always-on-agents-event-driven/</guid>
+    <pubDate>2026-11-16T09:00:00+00:00</pubDate>
+    <description>Always-on agents are mostly off. The design question is what wakes them, what they forget between wakes, and why durable execution is the part that decides whether they work.</description>
+  </item>
+  <item>
+    <title>Why fancy agent memory loses to plain search</title>
+    <link>https://beyondtokens.si/notes/agent-memory-vs-plain-search/</link>
+    <guid>https://beyondtokens.si/notes/agent-memory-vs-plain-search/</guid>
+    <pubDate>2026-11-08T09:00:00+00:00</pubDate>
+    <description>Vector stores, knowledge graphs and memory layers all compete with a boring baseline — put the text in the context window and search it well. Most memory systems lose that fight, and knowing why tells you when they win.</description>
+  </item>
+  <item>
+    <title>Why single-agent loops plateau — and what replaces them</title>
+    <link>https://beyondtokens.si/notes/super-agent-architecture/</link>
+    <guid>https://beyondtokens.si/notes/super-agent-architecture/</guid>
+    <pubDate>2026-11-02T09:00:00+00:00</pubDate>
+    <description>One agent with a long tool loop hits three walls at once: context, error accumulation and serial latency. Planner-and-subagent architectures are a workaround for all three — with their own bill.</description>
+  </item>
+  <item>
+    <title>How LLM inference actually works</title>
+    <link>https://beyondtokens.si/inference/how-llm-inference-actually-works/</link>
+    <guid>https://beyondtokens.si/inference/how-llm-inference-actually-works/</guid>
+    <pubDate>2026-10-26T09:00:00+00:00</pubDate>
+    <description>The full path from HTTP request to streamed token — tokenization, prefill, decode, the KV cache, and the two different bottlenecks that set your latency and your bill.</description>
+  </item>
+  <item>
+    <title>Prefill vs decode — the two halves of every LLM request</title>
+    <link>https://beyondtokens.si/inference/prefill-vs-decode-latency-throughput/</link>
+    <guid>https://beyondtokens.si/inference/prefill-vs-decode-latency-throughput/</guid>
+    <pubDate>2026-10-26T09:00:00+00:00</pubDate>
+    <description>Why the first token is slow and the rest are slow for an entirely different reason, plus the latency metrics (TTFT, TPOT, goodput) that actually describe your user&#x27;s experience.</description>
+  </item>
+  <item>
+    <title>GPU memory, FLOPs, and the real limits of LLM inference</title>
+    <link>https://beyondtokens.si/inference/gpu-memory-flops-limits/</link>
+    <guid>https://beyondtokens.si/inference/gpu-memory-flops-limits/</guid>
+    <pubDate>2026-10-26T09:00:00+00:00</pubDate>
+    <description>The memory budget equation that decides how many users fit on a GPU, why TFLOPS comparisons mislead, and how to size a model to hardware without guessing.</description>
+  </item>
+  <item>
+    <title>Attention and the KV cache at inference time</title>
+    <link>https://beyondtokens.si/inference/attention-and-kv-cache/</link>
+    <guid>https://beyondtokens.si/inference/attention-and-kv-cache/</guid>
+    <pubDate>2026-10-26T09:00:00+00:00</pubDate>
+    <description>The exact KV cache formula, what grouped-query attention does to it, how paged allocation fixes fragmentation, and why your context window is really a memory budget.</description>
+  </item>
+  <item>
+    <title>Serving many users on one GPU — how batching actually works</title>
+    <link>https://beyondtokens.si/inference/continuous-batching-many-users/</link>
+    <guid>https://beyondtokens.si/inference/continuous-batching-many-users/</guid>
+    <pubDate>2026-10-26T09:00:00+00:00</pubDate>
+    <description>Static batching, continuous batching, prefill-decode interference and chunked prefill — the scheduler decisions that turn one GPU into a service and set your tail latency.</description>
+  </item>
+  <item>
+    <title>vLLM vs SGLang — what actually differs inside an inference engine</title>
+    <link>https://beyondtokens.si/inference/vllm-vs-sglang/</link>
+    <guid>https://beyondtokens.si/inference/vllm-vs-sglang/</guid>
+    <pubDate>2026-10-26T09:00:00+00:00</pubDate>
+    <description>PagedAttention versus RadixAttention, prefix reuse, structured output, and how to choose a serving engine on evidence instead of take-home benchmarks.</description>
+  </item>
+  <item>
+    <title>Multi-GPU inference — tensor, pipeline and expert parallelism</title>
+    <link>https://beyondtokens.si/inference/multi-gpu-parallelism/</link>
+    <guid>https://beyondtokens.si/inference/multi-gpu-parallelism/</guid>
+    <pubDate>2026-10-26T09:00:00+00:00</pubDate>
+    <description>What each parallelism strategy splits, what it costs in communication, and the rules for combining them without building a cluster that talks more than it computes.</description>
+  </item>
+  <item>
+    <title>How to size and cost an LLM inference deployment</title>
+    <link>https://beyondtokens.si/inference/size-and-cost-a-deployment/</link>
+    <guid>https://beyondtokens.si/inference/size-and-cost-a-deployment/</guid>
+    <pubDate>2026-10-26T09:00:00+00:00</pubDate>
+    <description>A six-step procedure that turns a latency target and a traffic estimate into a GPU count and a cost per million tokens — plus the hidden costs that make self-hosting lose to an API.</description>
+  </item>
+</channel>
+</rss>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run thousands of agents on Kubernetes — what actually gets hard · BeyondTokens</title>
+<meta name="description" content="Kubernetes already schedules containers well. The interesting problem with agent fleets is not compute, it is state, identity, cold start and the cost of being idle.">
+<link rel="canonical" href="https://beyondtokens.si/notes/agent-substrate-on-kubernetes/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Run thousands of agents on Kubernetes — what actually gets hard · BeyondTokens">
+<meta property="og:description" content="Kubernetes already schedules containers well. The interesting problem with agent fleets is not compute, it is state, identity, cold start and the cost of being idle.">
+<meta property="og:url" content="https://beyondtokens.si/notes/agent-substrate-on-kubernetes/">
+<meta property="og:image" content="https://i.ytimg.com/vi/O3226OytbEg/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="Run thousands of agents on Kubernetes — what actually gets hard · BeyondTokens">
+<meta name="twitter:description" content="Kubernetes already schedules containers well. The interesting problem with agent fleets is not compute, it is state, identity, cold start and the cost of being idle.">
+<meta name="twitter:image" content="https://i.ytimg.com/vi/O3226OytbEg/maxresdefault.jpg">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Run thousands of agents on Kubernetes — what actually gets hard","description":"Kubernetes already schedules containers well. The interesting problem with agent fleets is not compute, it is state, identity, cold start and the cost of being idle.","datePublished":"2026-11-29","dateModified":"2026-11-29","url":"https://beyondtokens.si/notes/agent-substrate-on-kubernetes/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":779,"keywords":"kubernetes, agent runtime, cold start, state, sandboxing","isPartOf":{"@type":"Course","name":"Field notes","url":"https://beyondtokens.si/notes/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Field notes","item":"https://beyondtokens.si/notes/"},{"@type":"ListItem","position":3,"name":"Run thousands of agents on Kubernetes — what actually gets hard","item":"https://beyondtokens.si/notes/agent-substrate-on-kubernetes/"}]},{"@type":"VideoObject","name":"Run thousands of agents on Kubernetes — what actually gets hard","description":"Kubernetes already schedules containers well. The interesting problem with agent fleets is not compute, it is state, identity, cold start and the cost of being idle.","thumbnailUrl":["https://i.ytimg.com/vi/O3226OytbEg/maxresdefault.jpg"],"uploadDate":"2026-11-29T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/O3226OytbEg","url":"https://www.youtube.com/watch?v=O3226OytbEg","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Runtime</p>
+    <h1 class="article-title">Run thousands of agents on Kubernetes — what actually gets hard</h1>
+    <p class="article-lede">"Run thousands of agents" sounds like a scheduling problem. It is mostly a state problem wearing a scheduling costume — and the cluster is the easy part.</p>
+    <p class="article-meta">29 November 2026 · 10:58 · 779 words</p>
+  </header>
+
+  <div class="player" data-video="O3226OytbEg" data-title="Run thousands of agents on Kubernetes — what actually gets hard">
+  <a class="player-poster" href="https://www.youtube.com/watch?v=O3226OytbEg" target="_blank" rel="noopener" aria-label="Play: Run thousands of agents on Kubernetes — what actually gets hard">
+    <img src="https://i.ytimg.com/vi/O3226OytbEg/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
+    <span class="player-play" aria-hidden="true"></span>
+    <span class="player-meta">@BeyondTokensLab · watch on YouTube</span>
+  </a>
+</div>
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="the-pitch-vs-the-problem">The pitch vs the problem</h2>
+<p>The pitch is appealing: an agent is a process, a process is a pod, Kubernetes already runs pods, therefore Kubernetes runs agents. Every part of that is true, and none of it is the hard part.</p>
+<p>The hard part is that an agent is not a stateless web request. It has a conversation, a memory, a set of credentials, a sandbox it may have written files into, and a task that may take minutes and survive two restarts. Scheduling that is a runtime design problem, and the cluster is downstream of it.</p>
+<h2 id="what-is-genuinely-solved-by-kubernetes">What is genuinely solved by Kubernetes</h2>
+<p>Be fair to it — several things fall out for free:</p>
+<ul class="list"><li><strong>Placement and bin-packing</strong> across a pool of machines, including GPU nodes.</li><li><strong>Resource limits</strong> so one runaway agent cannot take a node down.</li><li><strong>Rolling deploys</strong> and health checks for the runtime itself.</li><li><strong>Network policy</strong> for egress control, which matters more than people think when the agent can call arbitrary URLs.</li></ul>
+<p>If your agents are already containerised and you need isolation between tenants, a cluster is a reasonable substrate. The mistakes come from assuming that is sufficient.</p>
+<h2 id="the-four-things-that-actually-get-hard">The four things that actually get hard</h2>
+<p><strong>1. Cold start.</strong> A pod that loads a runtime, warms a tokenizer and establishes model connections takes seconds, not milliseconds. For an agent that idles between messages, "scale to zero" means every conversation starts with a pause the user notices. The realistic options are warm pools (expensive), snapshot/restore of a pre-warmed process (fast, fiddly), or accepting idle cost (honest).</p>
+<p><strong>2. State that must outlive the pod.</strong> Conversation history, scratch files, and memory cannot live in the container's filesystem if the container is disposable. You need an external store with clear semantics per type of state — and the decision of <em>what</em> to persist is harder than the decision of <em>where</em>. Persist too much and you have a storage bill and a privacy problem; persist too little and the agent loses the thread on every restart.</p>
+<p><strong>3. Identity.</strong> Every agent needs its own credential, scoped and short-lived — the same problem as the last note, complicated by the fact that pods are ephemeral and their identities churn. Mounting one long-lived secret into a thousand pods re-creates the shared-key architecture at cluster scale.</p>
+<p><strong>4. The sandbox boundary.</strong> If the agent executes code or writes files, the container is the security boundary, which means you now care about seccomp profiles, read-only root filesystems, network egress rules and per-tenant isolation. This is real infrastructure work, and it is where most "we'll just run it in a pod" plans die.</p>
+<h2 id="the-economics-nobody-models">The economics nobody models</h2>
+<p>An agent fleet is bursty in a way web traffic is not: a thousand agents may all be waiting on the same upstream API, or all awake at the top of the hour because a cron fired. You end up paying for peak capacity that sits idle most of the day, or you accept queueing and variable latency.</p>
+<p>Two designs, both defensible, and they are not compatible:</p>
+<div class="table-wrap"><table><thead><tr><th>Design</th><th>Optimises for</th><th>Pays for</th></tr></thead><tbody><tr><td>Always-warm pool</td><td>predictable latency, instant wake</td><td>idle capacity</td></tr><tr><td>Scale-to-zero + durable state</td><td>low cost at low traffic</td><td>cold-start latency, more state machinery</td></tr></tbody></table></div>
+<p>Picking neither — a warm pool that is too small, plus cold starts under load — is the default outcome when nobody decides.</p>
+<aside class="note"><p class="note-label">The question that sizes the whole system</p><p>How long does a typical agent task run, and how many are running at the 99th percentile hour? If p50 is 4 seconds and p99 is 20 minutes, you have two different workloads and one scheduler will serve both badly. Split them before you split the cluster.</p></aside>
+<h2 id="where-it-breaks">Where it breaks</h2>
+<ul class="list"><li><strong>Per-agent pods at 10k scale</strong> means 10k objects to reconcile, 10k health checks, and a control plane doing real work. Namespace-per-tenant plus a shared worker pool usually beats pod-per-agent.</li><li><strong>Ephemeral pods plus long tasks</strong> means work is lost on eviction. Durable execution — checkpointing the task, not just the conversation — is the fix, and it changes your code shape.</li><li><strong>Autoscaling on CPU</strong> is meaningless for agents blocked on model calls. Scale on queue depth.</li></ul>
+<h2 id="what-i-would-ask-a-team">What I would ask a team</h2>
+<ul class="list"><li>What happens to an in-flight task when its pod is evicted?</li><li>Where does conversation state live, and what is the recovery story after a lost write?</li><li>How does an agent get a credential, and what is its TTL?</li><li>What is the p99 task duration, and is it scheduled differently from the p50?</li></ul>
+<p>If the answers are "it restarts", "we're not sure", "env var" and "no", the cluster is not your bottleneck. The runtime is.</p>
+      <nav class="pager" aria-label="More in this series">
+        <a class="pager-link pager-prev" href="/notes/agents-should-not-share-api-keys/"><span class="pager-label">Previous</span><span class="pager-title">Your agents shouldn't share one API key</span></a>
+        <a class="pager-link pager-next" href="/notes/should-ai-manage-its-own-memory/"><span class="pager-label">Next</span><span class="pager-title">Should an AI manage its own memory?</span></a>
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#the-pitch-vs-the-problem">The pitch vs the problem</a><a class="toc-item toc-l2" href="#what-is-genuinely-solved-by-kubernetes">What is genuinely solved by Kubernetes</a><a class="toc-item toc-l2" href="#the-four-things-that-actually-get-hard">The four things that actually get hard</a><a class="toc-item toc-l2" href="#the-economics-nobody-models">The economics nobody models</a><a class="toc-item toc-l2" href="#where-it-breaks">Where it breaks</a><a class="toc-item toc-l2" href="#what-i-would-ask-a-team">What I would ask a team</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/notes/">Field notes</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

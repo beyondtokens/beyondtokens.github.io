@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your agents shouldn&#x27;t share one API key · BeyondTokens</title>
+<meta name="description" content="Static API keys have no subject and no scope. Once you run more than a handful of agents, that becomes an audit problem, a blast-radius problem, and eventually an incident.">
+<link rel="canonical" href="https://beyondtokens.si/notes/agents-should-not-share-api-keys/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Your agents shouldn&#x27;t share one API key · BeyondTokens">
+<meta property="og:description" content="Static API keys have no subject and no scope. Once you run more than a handful of agents, that becomes an audit problem, a blast-radius problem, and eventually an incident.">
+<meta property="og:url" content="https://beyondtokens.si/notes/agents-should-not-share-api-keys/">
+<meta property="og:image" content="https://i.ytimg.com/vi/h-9LVW4I4nk/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="Your agents shouldn&#x27;t share one API key · BeyondTokens">
+<meta name="twitter:description" content="Static API keys have no subject and no scope. Once you run more than a handful of agents, that becomes an audit problem, a blast-radius problem, and eventually an incident.">
+<meta name="twitter:image" content="https://i.ytimg.com/vi/h-9LVW4I4nk/maxresdefault.jpg">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Your agents shouldn't share one API key","description":"Static API keys have no subject and no scope. Once you run more than a handful of agents, that becomes an audit problem, a blast-radius problem, and eventually an incident.","datePublished":"2026-12-09","dateModified":"2026-12-09","url":"https://beyondtokens.si/notes/agents-should-not-share-api-keys/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":730,"keywords":"agent identity, api keys, oauth, workload identity, security","isPartOf":{"@type":"Course","name":"Field notes","url":"https://beyondtokens.si/notes/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Field notes","item":"https://beyondtokens.si/notes/"},{"@type":"ListItem","position":3,"name":"Your agents shouldn't share one API key","item":"https://beyondtokens.si/notes/agents-should-not-share-api-keys/"}]},{"@type":"VideoObject","name":"Your agents shouldn't share one API key","description":"Static API keys have no subject and no scope. Once you run more than a handful of agents, that becomes an audit problem, a blast-radius problem, and eventually an incident.","thumbnailUrl":["https://i.ytimg.com/vi/h-9LVW4I4nk/maxresdefault.jpg"],"uploadDate":"2026-12-09T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/h-9LVW4I4nk","url":"https://www.youtube.com/watch?v=h-9LVW4I4nk","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Identity</p>
+    <h1 class="article-title">Your agents shouldn't share one API key</h1>
+    <p class="article-lede">An API key answers "is this allowed in?" It does not answer "who is this, acting for whom, and until when?" For a fleet of agents, that gap is the whole security model.</p>
+    <p class="article-meta">9 December 2026 · 11:33 · 730 words</p>
+  </header>
+
+  <div class="player" data-video="h-9LVW4I4nk" data-title="Your agents shouldn&#x27;t share one API key">
+  <a class="player-poster" href="https://www.youtube.com/watch?v=h-9LVW4I4nk" target="_blank" rel="noopener" aria-label="Play: Your agents shouldn&#x27;t share one API key">
+    <img src="https://i.ytimg.com/vi/h-9LVW4I4nk/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
+    <span class="player-play" aria-hidden="true"></span>
+    <span class="player-meta">@BeyondTokensLab · watch on YouTube</span>
+  </a>
+</div>
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="the-problem-nobody-budgets-for">The problem nobody budgets for</h2>
+<p>The first agent is easy. You put the key in an environment variable, it calls the model, it calls three tools, it works. The tenth agent is where it stops working, and it stops quietly:</p>
+<ul class="list"><li><strong>Every agent is the same principal.</strong> The support agent and the billing agent hold identical credentials, so an injection in the support prompt can reach billing tools.</li><li><strong>Nothing expires.</strong> A key leaked in a log, a notebook, or a screenshot works until someone rotates it, and rotation means a deploy.</li><li><strong>The audit trail is one line.</strong> Your logs say "the service called the payments API 400 times". They cannot say which conversation caused it.</li><li><strong>Delegation is invisible.</strong> When an agent calls a sub-agent, authority silently becomes broader, not narrower.</li></ul>
+<p>None of that shows up as a bug. It shows up as an incident review where nobody can reconstruct what the agent was allowed to do.</p>
+<h2 id="what-a-key-cannot-express">What a key cannot express</h2>
+<p>An API key is a bearer token: possession equals permission. That is a reasonable design for a service calling a service with a fixed role. It is the wrong primitive for something that takes instructions from untrusted text and then acts on external systems.</p>
+<p>What an agent actually needs to prove, per action:</p>
+<ol class="list"><li><strong>Which workload is asking</strong> — this specific agent, not "the platform".</li><li><strong>On whose behalf</strong> — the end user or tenant the task belongs to.</li><li><strong>What it may touch</strong> — a scope narrow enough that the blast radius of a compromise is one tool, one tenant.</li><li><strong>For how long</strong> — minutes, not until someone rotates a secret.</li><li><strong>Who authorised the hop</strong> — the delegation chain when agent A hands work to agent B.</li></ol>
+<h2 id="the-mechanism-in-one-paragraph">The mechanism, in one paragraph</h2>
+<p>The pattern that fits is workload identity: give each agent an identity it can prove cryptographically, issue it short-lived credentials scoped to the specific task, and have every downstream service verify scope rather than trusting the caller. Think of what made service meshes work — SPIFFE-style identities, mTLS, per-call authorisation — applied to something that also reads hostile text.</p>
+<p>The version the video walks through (a workload authorization grant) is one concrete proposal for that handoff. Whatever you adopt, the invariants are the same:</p>
+<ul class="list"><li><strong>Credentials are issued per task, not per deployment.</strong> Short TTL, audience-restricted.</li><li><strong>Scope is a list of tools and resources, not a role name.</strong> "Read tickets for tenant 41" beats "support-agent".</li><li><strong>The model never sees the credential.</strong> The runtime holds it and makes the call; the token is not in the prompt, ever.</li><li><strong>Delegation narrows.</strong> A sub-agent gets a subset of the parent's authority, never a superset.</li><li><strong>Every action is attributable</strong> to an agent identity plus an end-user identity, in a log you can query.</li></ul>
+<aside class="note"><p class="note-label">The test that finds this in ten minutes</p><p>Ask: "If this agent's prompt were replaced by an attacker's prompt right now, what could it reach?" If the answer is "everything the platform can reach", you have a shared-key architecture regardless of how many keys you think you have.</p></aside>
+<h2 id="where-it-breaks">Where it breaks</h2>
+<ul class="list"><li><strong>Token sprawl.</strong> Per-task credentials mean many short-lived tokens. Without a cache and a sane issuer, you add 80 ms to every tool call and a new availability dependency.</li><li><strong>The confused deputy, reborn.</strong> A service that exchanges tokens for agents must validate that the agent is allowed to act for that user. Skip that check and you have built a token vending machine.</li><li><strong>Scope explosion.</strong> Teams respond to authorisation errors by widening scopes. In six months every agent has <code>*</code> and you are back where you started, with more machinery.</li><li><strong>Audit without retention.</strong> Per-action logging is the point, but it is also expensive. Decide retention before you ship, not after the first incident.</li></ul>
+<h2 id="what-i-would-ask-a-team">What I would ask a team</h2>
+<ul class="list"><li>Does any agent hold a credential that outlives its task?</li><li>Can you list, for one conversation, every tool call it caused and under which identity?</li><li>If a tool call is denied by policy, does the agent fail closed and tell the user, or retry with a different token?</li><li>Who can mint an agent identity, and is that audited?</li></ul>
+<p>If those questions are hard to answer, the fix is not a better prompt. It is an identity layer, and it is cheaper to build at ten agents than at two hundred.</p>
+      <nav class="pager" aria-label="More in this series">
+        
+        <a class="pager-link pager-next" href="/notes/agent-substrate-on-kubernetes/"><span class="pager-label">Next</span><span class="pager-title">Run thousands of agents on Kubernetes — what actually gets hard</span></a>
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#the-problem-nobody-budgets-for">The problem nobody budgets for</a><a class="toc-item toc-l2" href="#what-a-key-cannot-express">What a key cannot express</a><a class="toc-item toc-l2" href="#the-mechanism-in-one-paragraph">The mechanism, in one paragraph</a><a class="toc-item toc-l2" href="#where-it-breaks">Where it breaks</a><a class="toc-item toc-l2" href="#what-i-would-ask-a-team">What I would ask a team</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/notes/">Field notes</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

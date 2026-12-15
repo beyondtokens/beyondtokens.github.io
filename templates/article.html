@@ -1,0 +1,32 @@
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">{{KICKER}}</p>
+    <h1 class="article-title">{{H1}}</h1>
+    <p class="article-lede">{{LEDE}}</p>
+    <p class="article-meta">{{META}}</p>
+  </header>
+
+  {{EMBED}}
+
+  <div class="article-grid">
+    <div class="prose">
+      {{BODY}}
+      <nav class="pager" aria-label="More in this series">
+        {{PREV}}
+        {{NEXT}}
+      </nav>
+    </div>
+    <div class="article-rail">
+      {{TOC}}
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="{{HUB_PATH}}">{{HUB_TITLE}}</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>

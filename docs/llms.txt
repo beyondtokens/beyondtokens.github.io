@@ -1,0 +1,24 @@
+# BeyondTokens
+
+> Long-form teardowns of how large language models actually run: inference stacks, agent runtimes, and the numbers that decide what you pay. Written by Anukriti Ranjan.
+
+## Course
+- [How LLM inference actually works](https://beyondtokens.si/inference/how-llm-inference-actually-works/): The full path from HTTP request to streamed token — tokenization, prefill, decode, the KV cache, and the two different bottlenecks that set your latency and your bill.
+- [Prefill vs decode — the two halves of every LLM request](https://beyondtokens.si/inference/prefill-vs-decode-latency-throughput/): Why the first token is slow and the rest are slow for an entirely different reason, plus the latency metrics (TTFT, TPOT, goodput) that actually describe your user's experience.
+- [GPU memory, FLOPs, and the real limits of LLM inference](https://beyondtokens.si/inference/gpu-memory-flops-limits/): The memory budget equation that decides how many users fit on a GPU, why TFLOPS comparisons mislead, and how to size a model to hardware without guessing.
+- [Attention and the KV cache at inference time](https://beyondtokens.si/inference/attention-and-kv-cache/): The exact KV cache formula, what grouped-query attention does to it, how paged allocation fixes fragmentation, and why your context window is really a memory budget.
+- [Serving many users on one GPU — how batching actually works](https://beyondtokens.si/inference/continuous-batching-many-users/): Static batching, continuous batching, prefill-decode interference and chunked prefill — the scheduler decisions that turn one GPU into a service and set your tail latency.
+- [vLLM vs SGLang — what actually differs inside an inference engine](https://beyondtokens.si/inference/vllm-vs-sglang/): PagedAttention versus RadixAttention, prefix reuse, structured output, and how to choose a serving engine on evidence instead of take-home benchmarks.
+- [Multi-GPU inference — tensor, pipeline and expert parallelism](https://beyondtokens.si/inference/multi-gpu-parallelism/): What each parallelism strategy splits, what it costs in communication, and the rules for combining them without building a cluster that talks more than it computes.
+- [How to size and cost an LLM inference deployment](https://beyondtokens.si/inference/size-and-cost-a-deployment/): A six-step procedure that turns a latency target and a traffic estimate into a GPU count and a cost per million tokens — plus the hidden costs that make self-hosting lose to an API.
+
+## Field notes
+- [Why single-agent loops plateau — and what replaces them](https://beyondtokens.si/notes/super-agent-architecture/): One agent with a long tool loop hits three walls at once: context, error accumulation and serial latency. Planner-and-subagent architectures are a workaround for all three — with their own bill.
+- [Why fancy agent memory loses to plain search](https://beyondtokens.si/notes/agent-memory-vs-plain-search/): Vector stores, knowledge graphs and memory layers all compete with a boring baseline — put the text in the context window and search it well. Most memory systems lose that fight, and knowing why tells you when they win.
+- [The agent that's never really on — event-driven runtimes](https://beyondtokens.si/notes/always-on-agents-event-driven/): Always-on agents are mostly off. The design question is what wakes them, what they forget between wakes, and why durable execution is the part that decides whether they work.
+- [Should an AI manage its own memory?](https://beyondtokens.si/notes/should-ai-manage-its-own-memory/): Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.
+- [Run thousands of agents on Kubernetes — what actually gets hard](https://beyondtokens.si/notes/agent-substrate-on-kubernetes/): Kubernetes already schedules containers well. The interesting problem with agent fleets is not compute, it is state, identity, cold start and the cost of being idle.
+- [Your agents shouldn't share one API key](https://beyondtokens.si/notes/agents-should-not-share-api-keys/): Static API keys have no subject and no scope. Once you run more than a handful of agents, that becomes an audit problem, a blast-radius problem, and eventually an incident.
+
+## Contact
+- Email: hello@beyondtokens.si

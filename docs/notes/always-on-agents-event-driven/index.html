@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The agent that&#x27;s never really on — event-driven runtimes · BeyondTokens</title>
+<meta name="description" content="Always-on agents are mostly off. The design question is what wakes them, what they forget between wakes, and why durable execution is the part that decides whether they work.">
+<link rel="canonical" href="https://beyondtokens.si/notes/always-on-agents-event-driven/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The agent that&#x27;s never really on — event-driven runtimes · BeyondTokens">
+<meta property="og:description" content="Always-on agents are mostly off. The design question is what wakes them, what they forget between wakes, and why durable execution is the part that decides whether they work.">
+<meta property="og:url" content="https://beyondtokens.si/notes/always-on-agents-event-driven/">
+<meta property="og:image" content="https://i.ytimg.com/vi/IDeXBdc-dlY/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="The agent that&#x27;s never really on — event-driven runtimes · BeyondTokens">
+<meta name="twitter:description" content="Always-on agents are mostly off. The design question is what wakes them, what they forget between wakes, and why durable execution is the part that decides whether they work.">
+<meta name="twitter:image" content="https://i.ytimg.com/vi/IDeXBdc-dlY/maxresdefault.jpg">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"The agent that's never really on — event-driven runtimes","description":"Always-on agents are mostly off. The design question is what wakes them, what they forget between wakes, and why durable execution is the part that decides whether they work.","datePublished":"2026-11-16","dateModified":"2026-11-16","url":"https://beyondtokens.si/notes/always-on-agents-event-driven/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":693,"keywords":"agent runtime, event driven, durable execution, scheduling, cost","isPartOf":{"@type":"Course","name":"Field notes","url":"https://beyondtokens.si/notes/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Field notes","item":"https://beyondtokens.si/notes/"},{"@type":"ListItem","position":3,"name":"The agent that's never really on — event-driven runtimes","item":"https://beyondtokens.si/notes/always-on-agents-event-driven/"}]},{"@type":"VideoObject","name":"The agent that's never really on — event-driven runtimes","description":"Always-on agents are mostly off. The design question is what wakes them, what they forget between wakes, and why durable execution is the part that decides whether they work.","thumbnailUrl":["https://i.ytimg.com/vi/IDeXBdc-dlY/maxresdefault.jpg"],"uploadDate":"2026-11-16T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/IDeXBdc-dlY","url":"https://www.youtube.com/watch?v=IDeXBdc-dlY","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Runtime</p>
+    <h1 class="article-title">The agent that's never really on — event-driven runtimes</h1>
+    <p class="article-lede">An agent that runs continuously is an agent that burns money continuously. The useful version of "always on" is event-driven — asleep, with state, until something happens that it must handle.</p>
+    <p class="article-meta">16 November 2026 · 13:35 · 693 words</p>
+  </header>
+
+  <div class="player" data-video="IDeXBdc-dlY" data-title="The agent that&#x27;s never really on — event-driven runtimes">
+  <a class="player-poster" href="https://www.youtube.com/watch?v=IDeXBdc-dlY" target="_blank" rel="noopener" aria-label="Play: The agent that&#x27;s never really on — event-driven runtimes">
+    <img src="https://i.ytimg.com/vi/IDeXBdc-dlY/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
+    <span class="player-play" aria-hidden="true"></span>
+    <span class="player-meta">@BeyondTokensLab · watch on YouTube</span>
+  </a>
+</div>
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="what-always-on-actually-means">What "always on" actually means</h2>
+<p>Nobody wants a process consuming tokens for eighteen hours a day. What people want from an always-on agent is:</p>
+<ul class="list"><li>it reacts to things without being asked (an email, a webhook, a threshold, a schedule),</li><li>it remembers what it was doing last time,</li><li>it does not lose work when it restarts,</li><li>and it does not cost anything while it waits.</li></ul>
+<p>Those four requirements are compatible. The naive implementation — a loop that keeps calling the model — satisfies only the first, badly.</p>
+<h2 id="the-mechanism-events-not-loops">The mechanism: events, not loops</h2>
+<p>The design that works separates three concerns that beginners fuse together:</p>
+<ol class="list"><li><strong>A trigger</strong> decides when there is work. Webhook, cron, queue message, database change.</li><li><strong>A durable execution engine</strong> owns the task: it records the step, the inputs, the result, and can resume mid-way.</li><li><strong>A model call</strong> happens inside a step, and only when the step needs judgment.</li></ol>
+<p>The model is called at the moments judgment is required, not on a heartbeat. Between those moments the agent is a row in a database and a subscription on a queue, and it costs approximately nothing.</p>
+<p>Polling is the anti-pattern: it converts "nothing happened" into a token bill and a rate limit. The tell is an agent whose cost is proportional to uptime rather than to events.</p>
+<h2 id="why-durable-execution-is-the-real-subject">Why durable execution is the real subject</h2>
+<p>Once an agent runs for minutes or hours, the failure model changes. A web request that dies loses nothing; an agent that dies mid-task has usually already made three side effects.</p>
+<p>Durable execution gives you:</p>
+<ul class="list"><li><strong>Checkpoints</strong> after each step, so a restart resumes instead of repeating.</li><li><strong>Explicit retries</strong> with idempotency keys, so a duplicated tool call does not double-charge or double-email.</li><li><strong>Long waits without holding a process</strong> — "wait three days for the customer to reply" stops being a parked thread.</li><li><strong>Replay</strong>, which turns a production bug into a reproducible test case.</li></ul>
+<p>That is a meaningful change in how you write the code. The version of an agent that is a <code>while</code> loop with a <code>try/except</code> cannot survive eviction, deploy or timeout. The version that is a state machine can.</p>
+<aside class="note"><p class="note-label">The cheap version of this</p><p>You do not need a durable-execution platform on day one. A table with <code>task_id, step, status, payload, attempts</code> and a worker that claims rows with a lease gets you most of the resilience. Upgrade when you need replay and timers, not before.</p></aside>
+<h2 id="the-cost-model-nobody-puts-in-the-pitch">The cost model nobody puts in the pitch</h2>
+<div class="table-wrap"><table><thead><tr><th>Traffic shape</th><th>Naive always-on</th><th>Event-driven with state</th></tr></thead><tbody><tr><td>Agent used 10 minutes a day</td><td>24h of polling cost</td><td>~10 minutes of cost</td></tr><tr><td>500 idle agents</td><td>500 loops, rate limits</td><td>500 rows, negligible</td></tr><tr><td>Burst at 9am</td><td>queue collapse</td><td>queue depth scales workers</td></tr><tr><td>Pod eviction mid-task</td><td>work lost</td><td>resumes at last checkpoint</td></tr></tbody></table></div>
+<p>The always-on framing sells autonomy. The event-driven implementation is what makes it affordable, and it is the difference between a demo and a product.</p>
+<h2 id="where-it-breaks">Where it breaks</h2>
+<ul class="list"><li><strong>State drift.</strong> If state lives partly in the runtime and partly in a prompt, a restart produces an agent that is subtly a different agent. One source of truth per fact.</li><li><strong>The re-entrancy trap.</strong> An event fires while the task from the previous event is still running. Without per-key serialisation you get two agents editing the same thing.</li><li><strong>Unbounded wake-ups.</strong> An agent that can create events which trigger itself is a fork bomb with a budget. Cap the fan-out explicitly.</li><li><strong>Invisible latency.</strong> "Asynchronous" hides the fact that a user is waiting. Every event-driven agent needs a visible status, or users assume it is broken.</li></ul>
+<h2 id="what-i-would-ask-a-team">What I would ask a team</h2>
+<ul class="list"><li>What triggers this agent, and how often does that trigger fire with nothing to do?</li><li>If the process is killed at step 4 of 9, what happens on restart?</li><li>Are side effects idempotent, and what is the idempotency key?</li><li>What does the user see during the 40 seconds it is working?</li></ul>
+<p>An agent is a system with a lifecycle. Treating it as a prompt plus a loop is the reason so many of them work in staging and collapse in production.</p>
+      <nav class="pager" aria-label="More in this series">
+        <a class="pager-link pager-prev" href="/notes/should-ai-manage-its-own-memory/"><span class="pager-label">Previous</span><span class="pager-title">Should an AI manage its own memory?</span></a>
+        <a class="pager-link pager-next" href="/notes/agent-memory-vs-plain-search/"><span class="pager-label">Next</span><span class="pager-title">Why fancy agent memory loses to plain search</span></a>
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#what-always-on-actually-means">What "always on" actually means</a><a class="toc-item toc-l2" href="#the-mechanism-events-not-loops">The mechanism: events, not loops</a><a class="toc-item toc-l2" href="#why-durable-execution-is-the-real-subject">Why durable execution is the real subject</a><a class="toc-item toc-l2" href="#the-cost-model-nobody-puts-in-the-pitch">The cost model nobody puts in the pitch</a><a class="toc-item toc-l2" href="#where-it-breaks">Where it breaks</a><a class="toc-item toc-l2" href="#what-i-would-ask-a-team">What I would ask a team</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/notes/">Field notes</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

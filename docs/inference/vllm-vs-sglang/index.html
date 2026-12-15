@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vLLM vs SGLang — what actually differs inside an inference engine · BeyondTokens</title>
+<meta name="description" content="PagedAttention versus RadixAttention, prefix reuse, structured output, and how to choose a serving engine on evidence instead of take-home benchmarks.">
+<link rel="canonical" href="https://beyondtokens.si/inference/vllm-vs-sglang/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="vLLM vs SGLang — what actually differs inside an inference engine · BeyondTokens">
+<meta property="og:description" content="PagedAttention versus RadixAttention, prefix reuse, structured output, and how to choose a serving engine on evidence instead of take-home benchmarks.">
+<meta property="og:url" content="https://beyondtokens.si/inference/vllm-vs-sglang/">
+<meta property="og:image" content="https://i.ytimg.com/vi/FOXI9DDWpCw/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="vLLM vs SGLang — what actually differs inside an inference engine · BeyondTokens">
+<meta name="twitter:description" content="PagedAttention versus RadixAttention, prefix reuse, structured output, and how to choose a serving engine on evidence instead of take-home benchmarks.">
+<meta name="twitter:image" content="https://i.ytimg.com/vi/FOXI9DDWpCw/maxresdefault.jpg">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","headline":"vLLM vs SGLang — what actually differs inside an inference engine","description":"PagedAttention versus RadixAttention, prefix reuse, structured output, and how to choose a serving engine on evidence instead of take-home benchmarks.","datePublished":"2026-10-26","dateModified":"2026-12-13","url":"https://beyondtokens.si/inference/vllm-vs-sglang/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":836,"keywords":"vllm, sglang, serving engine, prefix caching, radix attention, structured output","isPartOf":{"@type":"Course","name":"Inference course","url":"https://beyondtokens.si/inference/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Inference course","item":"https://beyondtokens.si/inference/"},{"@type":"ListItem","position":3,"name":"vLLM vs SGLang — what actually differs inside an inference engine","item":"https://beyondtokens.si/inference/vllm-vs-sglang/"}]},{"@type":"VideoObject","name":"vLLM vs SGLang — what actually differs inside an inference engine","description":"PagedAttention versus RadixAttention, prefix reuse, structured output, and how to choose a serving engine on evidence instead of take-home benchmarks.","thumbnailUrl":["https://i.ytimg.com/vi/FOXI9DDWpCw/maxresdefault.jpg"],"uploadDate":"2026-10-26T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/FOXI9DDWpCw","url":"https://www.youtube.com/watch?v=FOXI9DDWpCw","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Lesson 05 · Engines</p>
+    <h1 class="article-title">vLLM vs SGLang — what actually differs inside an inference engine</h1>
+    <p class="article-lede">Both engines will serve your model correctly and quickly. The differences that matter are in how they reuse work across requests, and that depends on your traffic shape far more than on which one won someone's benchmark last quarter.</p>
+    <p class="article-meta">26 October 2026 · 12:10 · 836 words</p>
+  </header>
+
+  <div class="player" data-video="FOXI9DDWpCw" data-title="vLLM vs SGLang — what actually differs inside an inference engine">
+  <a class="player-poster" href="https://www.youtube.com/watch?v=FOXI9DDWpCw" target="_blank" rel="noopener" aria-label="Play: vLLM vs SGLang — what actually differs inside an inference engine">
+    <img src="https://i.ytimg.com/vi/FOXI9DDWpCw/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
+    <span class="player-play" aria-hidden="true"></span>
+    <span class="player-meta">@BeyondTokensLab · watch on YouTube</span>
+  </a>
+</div>
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="what-a-serving-engine-actually-is">What a serving engine actually is</h2>
+<p>Between your HTTP request and the GPU there is a surprising amount of software:</p>
+<ul class="list"><li>a scheduler that decides what runs in each step,</li><li>a memory allocator for the KV cache,</li><li>attention and matmul kernels tuned per GPU generation,</li><li>CUDA graph capture to remove launch overhead,</li><li>a tokenizer, a detokenizer and a sampling loop,</li><li>prefix caching, admission control, metrics and an OpenAI-compatible API.</li></ul>
+<p>vLLM and SGLang are two mature implementations of that stack. Comparing them on "tokens per second" is like comparing two databases on inserts per second without saying anything about the schema. The interesting differences are structural.</p>
+<h2 id="vllm-paged-memory-as-the-organising-idea">vLLM: paged memory as the organising idea</h2>
+<p>vLLM introduced PagedAttention, and the whole engine is built around block-level KV management.</p>
+<ul class="list"><li>The KV cache is a pool of fixed-size blocks; sequences hold block tables rather than contiguous buffers.</li><li><strong>Continuous batching</strong> and <strong>chunked prefill</strong> are first-class scheduling primitives.</li><li><strong>Prefix caching</strong> is hash-based over block contents: two requests sharing an identical prefix hit the same physical blocks.</li><li>Broad model coverage. If a new architecture ships, vLLM usually supports it within days, which matters more than it sounds when your roadmap depends on a model released last month.</li><li>Strong ecosystem: quantization formats, speculative decoding, tensor/pipeline parallelism, and every cloud's managed deployment template.</li></ul>
+<p>The strength is generality plus a memory model that degrades gracefully. The weakness is that generality costs you kernel specialisation in some paths.</p>
+<h2 id="sglang-the-prefix-tree-as-the-organising-idea">SGLang: the prefix tree as the organising idea</h2>
+<p>SGLang's core idea is RadixAttention: keep every cached sequence in a radix tree keyed by token IDs, so any two requests that share a prefix — not just an aligned block — reuse each other's KV automatically.</p>
+<p>That changes what is cheap:</p>
+<ul class="list"><li><strong>Multi-turn chat</strong> with a large shared system prompt reuses nearly all of it after the first turn.</li><li><strong>Agent loops</strong> that append to a growing conversation re-use the whole prior context on every step.</li><li><strong>Best-of-N sampling</strong> and beam search share the common prefix instead of duplicating it.</li><li><strong>Structured output</strong> is fast because constrained decoding runs against a compressed finite-state machine rather than walking a token trie per step.</li></ul>
+<p>SGLang also ships a frontend language for expressing multi-step generation programs — fork, join, select — which is genuinely different from an OpenAI-compatible endpoint and is aimed at people building agent loops rather than chat products.</p>
+<h2 id="the-comparison-that-matters">The comparison that matters</h2>
+<div class="table-wrap"><table><thead><tr><th>Dimension</th><th>vLLM</th><th>SGLang</th></tr></thead><tbody><tr><td>KV reuse unit</td><td>fixed blocks, hashed</td><td>radix tree over prefixes</td></tr><tr><td>Best-case workload</td><td>broad, mixed, OpenAI-compatible</td><td>shared-prefix heavy: agents, chat, structured output</td></tr><tr><td>Model coverage</td><td>fastest to adopt new architectures</td><td>strong, but narrower</td></tr><tr><td>Structured output</td><td>supported</td><td>a core design goal, usually faster</td></tr><tr><td>Scheduling</td><td>continuous batching + chunked prefill</td><td>continuous batching + chunked prefill</td></tr><tr><td>Ecosystem</td><td>the default everywhere</td><td>growing, excellent for programmatic generation</td></tr></tbody></table></div>
+<p>Notice how much is identical. Both have continuous batching, both do chunked prefill, both run FlashAttention-class kernels, both do CUDA graphs and FP8. The real fork is <strong>how much of your traffic shares prefixes.</strong></p>
+<h2 id="how-to-choose-without-arguing">How to choose without arguing</h2>
+<p>Replay your own traffic. Capture a day of requests — prompt lengths, output lengths, and the actual prompt text — then measure both engines against that trace at a fixed latency target. The procedure is boring and it settles the question:</p>
+<ol class="list"><li>Fix a p95 inter-token latency target your product can live with.</li><li>Sweep concurrency from 1 to your peak.</li><li>Record goodput (requests meeting the target per second) and TTFT percentiles.</li><li>Compare cost per million output tokens at that goodput.</li></ol>
+<p>Do this and one of three things happens: one engine clearly wins, they tie (pick on ecosystem), or your workload is prefix-heavy and the radix tree wins by a margin that no amount of kernel tuning closes.</p>
+<aside class="note"><p class="note-label">The hidden variable</p><p>Measure your <strong>prefix hit rate</strong> before choosing. If 70% of your prompt tokens are a shared system prompt and tool schema, prefix caching is worth more than every other optimisation combined — and it is worth more in SGLang than in vLLM for irregular prefixes. If your traffic is one-shot with unique prompts, neither engine's cache does anything and you should choose on model support and stability instead.</p></aside>
+<h2 id="where-people-get-this-wrong">Where people get this wrong</h2>
+<ul class="list"><li><strong>Benchmarking at batch 256 and deploying at batch 4.</strong> Throughput curves look impressive and predict nothing about a low-traffic product.</li><li><strong>Comparing different quantization.</strong> An fp8 run against an fp16 run is a comparison of precisions, not engines.</li><li><strong>Ignoring the tail.</strong> Mean latency hides the prefill stalls and preemptions that users actually complain about.</li><li><strong>Switching engines to fix a cost problem</strong> that is really a context-length problem. If average context is 30k tokens, no scheduler will save you.</li></ul>
+<h2 id="what-to-remember">What to remember</h2>
+<ul class="list"><li>Both engines share the same modern machinery; the structural difference is block caching versus radix-tree prefix reuse.</li><li>Shared prefixes — agents, chat, structured output — favour SGLang's design.</li><li>Broad model coverage and ecosystem favour vLLM.</li><li>Measure on a replayed trace with a latency target, or you are guessing.</li></ul>
+      <nav class="pager" aria-label="More in this series">
+        <a class="pager-link pager-prev" href="/inference/continuous-batching-many-users/"><span class="pager-label">Previous</span><span class="pager-title">Serving many users on one GPU — how batching actually works</span></a>
+        <a class="pager-link pager-next" href="/inference/multi-gpu-parallelism/"><span class="pager-label">Next</span><span class="pager-title">Multi-GPU inference — tensor, pipeline and expert parallelism</span></a>
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#what-a-serving-engine-actually-is">What a serving engine actually is</a><a class="toc-item toc-l2" href="#vllm-paged-memory-as-the-organising-idea">vLLM: paged memory as the organising idea</a><a class="toc-item toc-l2" href="#sglang-the-prefix-tree-as-the-organising-idea">SGLang: the prefix tree as the organising idea</a><a class="toc-item toc-l2" href="#the-comparison-that-matters">The comparison that matters</a><a class="toc-item toc-l2" href="#how-to-choose-without-arguing">How to choose without arguing</a><a class="toc-item toc-l2" href="#where-people-get-this-wrong">Where people get this wrong</a><a class="toc-item toc-l2" href="#what-to-remember">What to remember</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/inference/">Inference course</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-GPU inference — tensor, pipeline and expert parallelism · BeyondTokens</title>
+<meta name="description" content="What each parallelism strategy splits, what it costs in communication, and the rules for combining them without building a cluster that talks more than it computes.">
+<link rel="canonical" href="https://beyondtokens.si/inference/multi-gpu-parallelism/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Multi-GPU inference — tensor, pipeline and expert parallelism · BeyondTokens">
+<meta property="og:description" content="What each parallelism strategy splits, what it costs in communication, and the rules for combining them without building a cluster that talks more than it computes.">
+<meta property="og:url" content="https://beyondtokens.si/inference/multi-gpu-parallelism/">
+<meta property="og:image" content="https://i.ytimg.com/vi/NREqZhzG35c/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="Multi-GPU inference — tensor, pipeline and expert parallelism · BeyondTokens">
+<meta name="twitter:description" content="What each parallelism strategy splits, what it costs in communication, and the rules for combining them without building a cluster that talks more than it computes.">
+<meta name="twitter:image" content="https://i.ytimg.com/vi/NREqZhzG35c/maxresdefault.jpg">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","headline":"Multi-GPU inference — tensor, pipeline and expert parallelism","description":"What each parallelism strategy splits, what it costs in communication, and the rules for combining them without building a cluster that talks more than it computes.","datePublished":"2026-10-26","dateModified":"2026-12-13","url":"https://beyondtokens.si/inference/multi-gpu-parallelism/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":862,"keywords":"tensor parallelism, pipeline parallelism, expert parallelism, nvlink, scaling","isPartOf":{"@type":"Course","name":"Inference course","url":"https://beyondtokens.si/inference/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Inference course","item":"https://beyondtokens.si/inference/"},{"@type":"ListItem","position":3,"name":"Multi-GPU inference — tensor, pipeline and expert parallelism","item":"https://beyondtokens.si/inference/multi-gpu-parallelism/"}]},{"@type":"VideoObject","name":"Multi-GPU inference — tensor, pipeline and expert parallelism","description":"What each parallelism strategy splits, what it costs in communication, and the rules for combining them without building a cluster that talks more than it computes.","thumbnailUrl":["https://i.ytimg.com/vi/NREqZhzG35c/maxresdefault.jpg"],"uploadDate":"2026-10-26T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/NREqZhzG35c","url":"https://www.youtube.com/watch?v=NREqZhzG35c","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Lesson 06 · Scaling</p>
+    <h1 class="article-title">Multi-GPU inference — tensor, pipeline and expert parallelism</h1>
+    <p class="article-lede">Past one GPU, every design question becomes a communication question. The four axes of parallelism fail in different ways, and most bad clusters come from reaching for tensor parallelism when replication would do.</p>
+    <p class="article-meta">26 October 2026 · 12:41 · 862 words</p>
+  </header>
+
+  <div class="player" data-video="NREqZhzG35c" data-title="Multi-GPU inference — tensor, pipeline and expert parallelism">
+  <a class="player-poster" href="https://www.youtube.com/watch?v=NREqZhzG35c" target="_blank" rel="noopener" aria-label="Play: Multi-GPU inference — tensor, pipeline and expert parallelism">
+    <img src="https://i.ytimg.com/vi/NREqZhzG35c/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
+    <span class="player-play" aria-hidden="true"></span>
+    <span class="player-meta">@BeyondTokensLab · watch on YouTube</span>
+  </a>
+</div>
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="why-one-gpu-stops-being-enough">Why one GPU stops being enough</h2>
+<p>Two reasons, and they call for different solutions:</p>
+<ul class="list"><li><strong>The model does not fit.</strong> A 70B model in bf16 is 140 GB; no single card holds it with room for a KV cache. You need the weights split.</li><li><strong>One card cannot produce enough tokens.</strong> You are memory-bandwidth-bound at batch 1 and need more aggregate throughput. You need more replicas, which is a different fix.</li></ul>
+<p>Confusing these two is the most common architectural error in LLM infrastructure. Splitting a model that already fits does not make it faster per token in the way people expect, and replicating a model that does not fit is not possible.</p>
+<h2 id="data-parallelism-the-default-you-should-exhaust-first">Data parallelism: the default you should exhaust first</h2>
+<p>Run N independent copies of the whole model, put a load balancer in front of them. No communication between GPUs during inference, near-linear throughput scaling, and failure of one replica costs you 1/N of capacity.</p>
+<p>The only real caveat: each replica needs the weights <em>and</em> its own KV cache, so you must size memory per replica. If one 80 GB card comfortably holds the model and expected concurrency, data parallelism is almost always the right answer, and it is what managed inference providers do underneath.</p>
+<h2 id="tensor-parallelism-split-every-layer">Tensor parallelism: split every layer</h2>
+<p>TP shards each weight matrix across GPUs — attention heads in one dimension, the MLP in another. Each GPU computes partial results and they are combined with an all-reduce per layer.</p>
+<p>The attraction: <strong>latency per token improves</strong>, because each GPU does less work per step. The cost: an all-reduce per layer, on every token, for the whole run.</p>
+<pre class="code" data-lang="text"><code>per-layer all-reduce volume ≈ 2 × hidden_dim × batch × bytes_per_element</code></pre>
+<p>For a 4,096-hidden model at batch 8 in fp16, that is roughly 130 KB per layer per step. With 32 layers and several collectives each, you are moving gigabytes per second of pure overhead — which is fine on NVLink and fatal on PCIe.</p>
+<div class="table-wrap"><table><thead><tr><th>Interconnect</th><th>Bandwidth per GPU</th><th>Verdict for TP</th></tr></thead><tbody><tr><td>NVLink 4 (H100)</td><td>900 GB/s</td><td>designed for this; scale to 8 GPUs in a node</td></tr><tr><td>PCIe Gen5 x16</td><td>~128 GB/s</td><td>TP works but loses most of the win</td></tr><tr><td>Cross-node ethernet / IB</td><td>25–100 GB/s</td><td>do not put TP across it</td></tr></tbody></table></div>
+<p>Practical rule: <strong>TP within a node, never across nodes.</strong> Eight GPUs on an NVLink baseboard is the sweet spot; beyond eight, communication overhead grows faster than the per-token gain.</p>
+<h2 id="pipeline-parallelism-split-by-layer-depth">Pipeline parallelism: split by layer depth</h2>
+<p>PP puts layers 0–19 on GPU 0 and 20–39 on GPU 1, passing activations forward. Communication is tiny — one activation tensor per stage boundary — so it tolerates slower links across nodes.</p>
+<p>The cost is the <strong>pipeline bubble</strong>: while stage 2 is busy, stage 1 is idle unless you feed it more microbatches. Bubbles are tolerable for throughput-oriented batch jobs and painful for interactive latency, because a single request's total time is the sum of all stages plus the handoffs.</p>
+<p>Use PP when the model is too deep to fit even with TP, or when you are crossing node boundaries and need capacity rather than speed.</p>
+<h2 id="expert-parallelism-the-moe-case">Expert parallelism: the MoE case</h2>
+<p>Mixture-of-experts models activate a small subset of parameters per token. EP distributes experts across GPUs and routes tokens with an all-to-all.</p>
+<p>This is the only strategy where a 400B-class model can be served economically, but it introduces a failure mode that the other three do not have: <strong>load imbalance</strong>. If routing sends 40% of tokens to two experts, those GPUs become the bottleneck while the rest idle, and your carefully computed capacity number is wrong by a large factor. Capacity planning for MoE requires measuring the actual expert-load distribution, not assuming uniform routing.</p>
+<h2 id="combining-them">Combining them</h2>
+<p>Real deployments stack the axes:</p>
+<pre class="code" data-lang="text"><code>8 nodes × 8 GPUs
+├── TP = 8   (inside each node, on NVLink)
+└── PP = 8   (across nodes, cheap communication)</code></pre>
+<p>Or, for a model that fits on one card but needs throughput:</p>
+<pre class="code" data-lang="text"><code>TP = 1, PP = 1, DP = 64</code></pre>
+<p>Four rules that hold up in practice:</p>
+<ol class="list"><li><strong>Exhaust DP before anything else.</strong> It has no communication cost and the best failure properties.</li><li><strong>Use TP only when a single card cannot meet the latency target</strong>, and keep it inside a node.</li><li><strong>Use PP when the model must span nodes.</strong> Accept the bubble.</li><li><strong>Treat EP as a separate engineering problem</strong> with its own load-balancing work.</li></ol>
+<aside class="note"><p class="note-label">The number that predicts regret</p><p>Compute your aggregate interconnect bandwidth against your per-token communication volume before you rent anything. If a step's communication time exceeds its compute time, adding GPUs makes latency <em>worse</em> — the classic scaling curve that turns over and heads back down. Teams usually discover this after the invoice, not before.</p></aside>
+<h2 id="what-to-remember">What to remember</h2>
+<ul class="list"><li>Not fitting and not being fast enough are different problems with different fixes.</li><li>DP first: no communication, near-linear throughput, clean failure modes.</li><li>TP lowers per-token latency but needs NVLink; keep it within a node.</li><li>PP moves capacity across nodes at the cost of pipeline bubbles.</li><li>EP is the only way to serve large MoE models, and it lives or dies on routing balance.</li></ul>
+      <nav class="pager" aria-label="More in this series">
+        <a class="pager-link pager-prev" href="/inference/vllm-vs-sglang/"><span class="pager-label">Previous</span><span class="pager-title">vLLM vs SGLang — what actually differs inside an inference engine</span></a>
+        <a class="pager-link pager-next" href="/inference/size-and-cost-a-deployment/"><span class="pager-label">Next</span><span class="pager-title">How to size and cost an LLM inference deployment</span></a>
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#why-one-gpu-stops-being-enough">Why one GPU stops being enough</a><a class="toc-item toc-l2" href="#data-parallelism-the-default-you-should-exhaust-first">Data parallelism: the default you should exhaust first</a><a class="toc-item toc-l2" href="#tensor-parallelism-split-every-layer">Tensor parallelism: split every layer</a><a class="toc-item toc-l2" href="#pipeline-parallelism-split-by-layer-depth">Pipeline parallelism: split by layer depth</a><a class="toc-item toc-l2" href="#expert-parallelism-the-moe-case">Expert parallelism: the MoE case</a><a class="toc-item toc-l2" href="#combining-them">Combining them</a><a class="toc-item toc-l2" href="#what-to-remember">What to remember</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/inference/">Inference course</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

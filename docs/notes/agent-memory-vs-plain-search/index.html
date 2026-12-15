@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why fancy agent memory loses to plain search · BeyondTokens</title>
+<meta name="description" content="Vector stores, knowledge graphs and memory layers all compete with a boring baseline — put the text in the context window and search it well. Most memory systems lose that fight, and knowing why tells you when they win.">
+<link rel="canonical" href="https://beyondtokens.si/notes/agent-memory-vs-plain-search/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Why fancy agent memory loses to plain search · BeyondTokens">
+<meta property="og:description" content="Vector stores, knowledge graphs and memory layers all compete with a boring baseline — put the text in the context window and search it well. Most memory systems lose that fight, and knowing why tells you when they win.">
+<meta property="og:url" content="https://beyondtokens.si/notes/agent-memory-vs-plain-search/">
+<meta property="og:image" content="https://i.ytimg.com/vi/q9Sz-NYjcns/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="Why fancy agent memory loses to plain search · BeyondTokens">
+<meta name="twitter:description" content="Vector stores, knowledge graphs and memory layers all compete with a boring baseline — put the text in the context window and search it well. Most memory systems lose that fight, and knowing why tells you when they win.">
+<meta name="twitter:image" content="https://i.ytimg.com/vi/q9Sz-NYjcns/maxresdefault.jpg">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Why fancy agent memory loses to plain search","description":"Vector stores, knowledge graphs and memory layers all compete with a boring baseline — put the text in the context window and search it well. Most memory systems lose that fight, and knowing why tells you when they win.","datePublished":"2026-11-08","dateModified":"2026-11-08","url":"https://beyondtokens.si/notes/agent-memory-vs-plain-search/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":820,"keywords":"agent memory, retrieval, vector search, rag, context","isPartOf":{"@type":"Course","name":"Field notes","url":"https://beyondtokens.si/notes/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Field notes","item":"https://beyondtokens.si/notes/"},{"@type":"ListItem","position":3,"name":"Why fancy agent memory loses to plain search","item":"https://beyondtokens.si/notes/agent-memory-vs-plain-search/"}]},{"@type":"VideoObject","name":"Why fancy agent memory loses to plain search","description":"Vector stores, knowledge graphs and memory layers all compete with a boring baseline — put the text in the context window and search it well. Most memory systems lose that fight, and knowing why tells you when they win.","thumbnailUrl":["https://i.ytimg.com/vi/q9Sz-NYjcns/maxresdefault.jpg"],"uploadDate":"2026-11-08T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/q9Sz-NYjcns","url":"https://www.youtube.com/watch?v=q9Sz-NYjcns","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Memory</p>
+    <h1 class="article-title">Why fancy agent memory loses to plain search</h1>
+    <p class="article-lede">Agent memory is sold as a capability. It is better understood as a write-path decision: what you choose to persist, how you find it again, and what it costs when you are wrong.</p>
+    <p class="article-meta">8 November 2026 · 15:12 · 820 words</p>
+  </header>
+
+  <div class="player" data-video="q9Sz-NYjcns" data-title="Why fancy agent memory loses to plain search">
+  <a class="player-poster" href="https://www.youtube.com/watch?v=q9Sz-NYjcns" target="_blank" rel="noopener" aria-label="Play: Why fancy agent memory loses to plain search">
+    <img src="https://i.ytimg.com/vi/q9Sz-NYjcns/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
+    <span class="player-play" aria-hidden="true"></span>
+    <span class="player-meta">@BeyondTokensLab · watch on YouTube</span>
+  </a>
+</div>
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="the-baseline-is-stronger-than-it-looks">The baseline is stronger than it looks</h2>
+<p>Take a long context window, put the relevant documents in it, and ask the model a question. That system has no memory layer, no write path, no schema, and no maintenance — and on a large class of tasks it beats systems with all four.</p>
+<p>It wins for reasons that are easy to state and easy to forget:</p>
+<ul class="list"><li><strong>No write-time judgment.</strong> A memory system must decide what to store. That decision is made by a model or a heuristic, and it is wrong sometimes — irreversibly, because the fact was never stored.</li><li><strong>No staleness.</strong> Retrieval reflects the source of truth right now. A memory layer reflects what someone wrote into it three weeks ago.</li><li><strong>Fewer failure modes.</strong> Retrieval fails by returning the wrong chunk, which is visible in the prompt. Memory fails by confidently asserting a stale fact, which is invisible.</li><li><strong>It is debuggable.</strong> You can read the context window. You cannot read a learned memory representation and know why a fact did not surface.</li></ul>
+<h2 id="what-the-memory-layer-is-actually-for">What the memory layer is actually for</h2>
+<p>Memory earns its place when one of these is true, and not otherwise:</p>
+<div class="table-wrap"><table><thead><tr><th>Condition</th><th>Why memory helps</th></tr></thead><tbody><tr><td>Context is too small for the corpus</td><td>retrieval is the only way in</td></tr><tr><td>Facts change and must be versioned</td><td>writes are auditable, retrieval filters on time</td></tr><tr><td>Cost per call is dominated by input tokens</td><td>a summary is cheaper than 40k tokens</td></tr><tr><td>Cross-session continuity matters</td><td>the conversation is not the only container</td></tr><tr><td>You need to delete data on request</td><td>a store has delete; a prompt does not</td></tr></tbody></table></div>
+<p>Notice that "the agent should remember things" is not on that list. Memory is a mechanism, not a requirement, and the requirements above are the ones that pay for it.</p>
+<h2 id="the-write-path-problem">The write-path problem</h2>
+<p>Every memory system has to answer three questions, and the second is where they fail:</p>
+<ol class="list"><li><strong>What gets written?</strong> Every turn is too much noise; nothing is too little signal.</li><li><strong>When does it get written?</strong> Synchronously adds latency; asynchronously adds lag and ordering problems.</li><li><strong>How is it superseded?</strong> The user changes their address. Does the old address get deleted, marked superseded, or both rows survive and retrieval picks one at random?</li></ol>
+<p>The third question is the one that produces memorable incidents: an agent that confidently uses last quarter's pricing because both facts are in the store and cosine similarity preferred the older one.</p>
+<p>The engineering answer is unglamorous — append-only facts with timestamps, explicit supersession, and retrieval that filters by validity — and it looks a lot more like a database than like a brain.</p>
+<h2 id="when-the-fancy-version-wins">When the fancy version wins</h2>
+<p>Three cases where I would reach for a real memory layer rather than a long context:</p>
+<ul class="list"><li><strong>Long-lived assistants with a small working set.</strong> Ten thousand past conversations, of which three matter right now. Retrieval plus summaries beat stuffing.</li><li><strong>Multi-tenant products with deletion obligations.</strong> A customer asks to be forgotten; you need a store you can delete from, not a prompt you hope gets rebuilt.</li><li><strong>Cost-constrained high-volume chat.</strong> If input tokens dominate your bill, summarising history is the cheapest lever you have.</li></ul>
+<p>In each case the win comes from a property of the system — scale, compliance, cost — not from the model being better at remembering.</p>
+<aside class="note"><p class="note-label">The cheap experiment before you build memory</p><p>Log the questions your agent answers badly. If most failures are "did not know", you need retrieval. If most are "knew it, used it wrong", you need better prompting or a reasoning step, and no amount of memory will help. Shipping a memory layer to fix a reasoning problem is the most expensive way to learn this.</p></aside>
+<h2 id="where-it-breaks">Where it breaks</h2>
+<ul class="list"><li><strong>Write amplification.</strong> Every turn writes; the store grows; retrieval gets noisier; quality degrades as the system scales. This is the most common trajectory.</li><li><strong>Retrieval without ranking by recency.</strong> Similarity is not relevance, and a 2024 fact can outscore a 2026 one.</li><li><strong>Memory that contradicts the current context.</strong> The model has the truth in front of it and a stale fact in the retrieved set. It will pick one, and you do not control which.</li><li><strong>Evaluation that cannot see the difference.</strong> If your eval set does not contain questions whose answers changed over time, you cannot detect the failure you just introduced.</li></ul>
+<h2 id="what-i-would-ask-a-team">What I would ask a team</h2>
+<ul class="list"><li>What is the baseline? Have you measured long-context retrieval on the same questions?</li><li>What gets written to memory, who decides, and can it be undone?</li><li>How does a fact get superseded — and can retrieval ever return two conflicting versions?</li><li>What is the storage cost per active user per month?</li></ul>
+<p>Most teams that ask these questions end up shipping something much smaller than planned: a search index, a summary table, and a rule that says what to keep. That is usually the right answer, and it is much easier to operate than the thing that was on the roadmap.</p>
+      <nav class="pager" aria-label="More in this series">
+        <a class="pager-link pager-prev" href="/notes/always-on-agents-event-driven/"><span class="pager-label">Previous</span><span class="pager-title">The agent that's never really on — event-driven runtimes</span></a>
+        <a class="pager-link pager-next" href="/notes/super-agent-architecture/"><span class="pager-label">Next</span><span class="pager-title">Why single-agent loops plateau — and what replaces them</span></a>
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#the-baseline-is-stronger-than-it-looks">The baseline is stronger than it looks</a><a class="toc-item toc-l2" href="#what-the-memory-layer-is-actually-for">What the memory layer is actually for</a><a class="toc-item toc-l2" href="#the-write-path-problem">The write-path problem</a><a class="toc-item toc-l2" href="#when-the-fancy-version-wins">When the fancy version wins</a><a class="toc-item toc-l2" href="#where-it-breaks">Where it breaks</a><a class="toc-item toc-l2" href="#what-i-would-ask-a-team">What I would ask a team</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/notes/">Field notes</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

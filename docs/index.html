@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeyondTokens — LLM systems, measured</title>
+<meta name="description" content="Long-form teardowns of how large language models actually run: inference stacks, agent runtimes, and the numbers that decide what you pay. Written by Anukriti Ranjan.">
+<link rel="canonical" href="https://beyondtokens.si/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BeyondTokens — LLM systems, measured">
+<meta property="og:description" content="Long-form teardowns of how large language models actually run: inference stacks, agent runtimes, and the numbers that decide what you pay. Written by Anukriti Ranjan.">
+<meta property="og:url" content="https://beyondtokens.si/">
+<meta property="og:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="BeyondTokens — LLM systems, measured">
+<meta name="twitter:description" content="Long-form teardowns of how large language models actually run: inference stacks, agent runtimes, and the numbers that decide what you pay. Written by Anukriti Ranjan.">
+<meta name="twitter:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://beyondtokens.si/#person","name":"Anukriti Ranjan","url":"https://beyondtokens.si","jobTitle":"Applied AI systems · LLM inference and agents","knowsAbout":["LLM inference","AI agents","GPU systems","API design"],"sameAs":["https://www.youtube.com/@BeyondTokensLab","https://x.com/BeyondTokensLab"]},{"@type":"WebSite","@id":"https://beyondtokens.si/#site","url":"https://beyondtokens.si","name":"BeyondTokens","description":"Long-form teardowns of how large language models actually run: inference stacks, agent runtimes, and the numbers that decide what you pay. Written by Anukriti Ranjan.","publisher":{"@id":"https://beyondtokens.si/#person"}}]}</script>
+</head>
+<body class="home">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<section class="bench">
+  <div class="bench-inner">
+    <div class="bench-main">
+      <p class="kicker">Applied LLM systems · inference &amp; agents</p>
+      <h1>The layer <em>under</em> the model.</h1>
+      <p class="bench-lede">Every LLM product is a thin application on top of two things nobody documents well: the inference stack that serves the tokens, and the agent runtime that decides what to do with them. That layer sets your latency, sets your bill, and causes most of your weird bugs. I read it, measure it, and write the manual that should have shipped with it.</p>
+      <div class="bench-actions">
+        <a class="btn" href="/inference/">Start the inference course</a>
+        <a class="btn btn-ghost" href="/notes/">Read the field notes</a>
+      </div>
+    </div>
+    <aside class="plate" aria-label="Course status">
+      <div class="plate-head"><span>Series 01</span><span>Open</span></div>
+      <p class="plate-title">How LLM inference actually works</p>
+      <dl style="margin:0">
+        <div class="plate-row"><dt>Lessons</dt><dd>8</dd></div>
+        <div class="plate-row"><dt>Runtime</dt><dd>96 min</dd></div>
+        <div class="plate-row"><dt>Format</dt><dd>written + video</dd></div>
+        <div class="plate-row"><dt>Access</dt><dd class="sig">free, no signup</dd></div>
+        <div class="plate-row"><dt>Field notes</dt><dd>6 entries</dd></div>
+      </dl>
+    </aside>
+  </div>
+</section>
+<section class="section">
+  <div class="section-inner">
+    <div class="section-head">
+      <p class="section-num">§01</p>
+      <div>
+        <h2 class="section-title">Two things, both about the same layer</h2>
+        <p class="section-sub">Everything here is one of these. There is no news roundup, no tool directory, no "top 10 prompts".</p>
+      </div>
+    </div>
+    <div class="tracks">
+      <div class="track">
+        <p class="track-label">Track A · Evergreen</p>
+        <h3>How LLM inference actually works</h3>
+        <p>A written course on what happens between your HTTP request and the first streamed token: prefill, decode, the KV cache, GPU memory ceilings, batching, and the arithmetic that turns a GPU-hour into a price per million tokens.</p>
+        <p class="track-meta">8 lessons · 96 min · written version of every lesson</p>
+        <a class="track-link" href="/inference/">Open the course</a>
+      </div>
+      <div class="track">
+        <p class="track-label">Track B · Current</p>
+        <h3>Field notes on agent systems</h3>
+        <p>Teardowns of new agent infrastructure — memory, identity, orchestration, always-on runtimes — written as engineering notes rather than summaries: what problem it solves, what it costs, and where it will break in your stack.</p>
+        <p class="track-meta">Updated most weeks · 6 entries so far</p>
+        <a class="track-link" href="/notes/">Read the notes</a>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="section-inner">
+    <div class="section-head">
+      <p class="section-num">§02</p>
+      <div>
+        <h2 class="section-title">Latest field notes</h2>
+        <p class="section-sub">Each note has a video walkthrough attached. The writing is here because text is searchable and skimmable; the video is for the parts that need a diagram moving.</p>
+      </div>
+    </div>
+    <div class="rows">
+      <a class="row" href="/notes/super-agent-architecture/"><span class="row-date">2 November </span><span class="row-title">Why single-agent loops plateau — and what replaces them</span><span class="row-tag">Architecture</span></a><a class="row" href="/notes/agent-memory-vs-plain-search/"><span class="row-date">8 November </span><span class="row-title">Why fancy agent memory loses to plain search</span><span class="row-tag">Memory</span></a><a class="row" href="/notes/always-on-agents-event-driven/"><span class="row-date">16 November</span><span class="row-title">The agent that's never really on — event-driven runtimes</span><span class="row-tag">Runtime</span></a><a class="row" href="/notes/should-ai-manage-its-own-memory/"><span class="row-date">27 November</span><span class="row-title">Should an AI manage its own memory?</span><span class="row-tag">Memory</span></a>
+    </div>
+    <p style="margin-top:22px"><a class="rail-link" href="/notes/">All field notes →</a></p>
+  </div>
+</section>
+<section class="section">
+  <div class="section-inner">
+    <div class="section-head">
+      <p class="section-num">§03</p>
+      <div>
+        <h2 class="section-title">Who this is for — and the work I take</h2>
+        <p class="section-sub">The writing is free and always will be. If you need someone to look at your specific stack, that is a different, paid thing.</p>
+      </div>
+    </div>
+    <div class="band">
+      <div>
+        <p class="band-lead">You are paying too much per token, or your p95 is embarrassing, or your agent forgets things it shouldn't.</p>
+        <ul>
+          <li><span>01</span><span><strong>Inference cost and latency audit.</strong> We map your request path, measure TTFT and inter-token latency against your SLO, and find the four decisions that actually move the bill: model tier, context discipline, caching, and routing.</span></li>
+          <li><span>02</span><span><strong>Agent architecture review.</strong> Memory, tool permissions, state, retries and failure handling. Reviewed against how these systems fail in production, not against a demo.</span></li>
+          <li><span>03</span><span><strong>Build sprints.</strong> Small, fixed-scope work: an eval harness, a router, a retrieval rewrite, an agent that survives restarts. One to three weeks, one engineer, no staff augmentation.</span></li>
+        </ul>
+        <a class="btn" href="/work-with-me/">How the engagement works</a>
+      </div>
+      <div class="band-side">
+        <p>Working style</p>
+        <p>I work on closed-model APIs — Anthropic, OpenAI, Google, and the open-weight models you serve yourself. I build the small measurement harness before I recommend anything, because most LLM cost and quality arguments are settled by one afternoon of logging.</p>
+        <p>No decks. Findings arrive as a written report with numbers, and a call to walk through it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section" style="border-bottom:0">
+  <div class="section-inner">
+    <div class="band">
+      <div>
+        <p class="kicker">About</p>
+        <h2 style="font-size:1.5rem">I'm Anukriti. I read API docs and GPU spec sheets for fun, which is a strange thing to admit in public.</h2>
+        <p>My background is applied AI on LLMs: the closed-model APIs, the serving stacks underneath them, and the systems thinking that keeps a product standing when the model changes underneath it. I don't work on image or video generation models — everything here is text, tokens and the machinery around them.</p>
+        <p><a href="/about/">More about the work and why it's called BeyondTokens</a></p>
+      </div>
+      <div class="band-side">
+        <p>Elsewhere</p>
+        <p>The same material as video: <a href="https://www.youtube.com/@BeyondTokensLab" rel="noopener">@BeyondTokensLab</a> on YouTube.</p>
+        <p>Short notes and arguments in progress on <a href="https://x.com/BeyondTokensLab" rel="noopener">X</a>.</p>
+        <p>The whole site is on <a href="/rss.xml">RSS</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

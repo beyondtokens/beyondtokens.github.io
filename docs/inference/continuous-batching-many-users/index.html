@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serving many users on one GPU — how batching actually works · BeyondTokens</title>
+<meta name="description" content="Static batching, continuous batching, prefill-decode interference and chunked prefill — the scheduler decisions that turn one GPU into a service and set your tail latency.">
+<link rel="canonical" href="https://beyondtokens.si/inference/continuous-batching-many-users/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Serving many users on one GPU — how batching actually works · BeyondTokens">
+<meta property="og:description" content="Static batching, continuous batching, prefill-decode interference and chunked prefill — the scheduler decisions that turn one GPU into a service and set your tail latency.">
+<meta property="og:url" content="https://beyondtokens.si/inference/continuous-batching-many-users/">
+<meta property="og:image" content="https://i.ytimg.com/vi/TLKjzYFTIo0/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="Serving many users on one GPU — how batching actually works · BeyondTokens">
+<meta name="twitter:description" content="Static batching, continuous batching, prefill-decode interference and chunked prefill — the scheduler decisions that turn one GPU into a service and set your tail latency.">
+<meta name="twitter:image" content="https://i.ytimg.com/vi/TLKjzYFTIo0/maxresdefault.jpg">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","headline":"Serving many users on one GPU — how batching actually works","description":"Static batching, continuous batching, prefill-decode interference and chunked prefill — the scheduler decisions that turn one GPU into a service and set your tail latency.","datePublished":"2026-10-26","dateModified":"2026-12-13","url":"https://beyondtokens.si/inference/continuous-batching-many-users/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":1137,"keywords":"continuous batching, scheduling, chunked prefill, goodput, paged attention","isPartOf":{"@type":"Course","name":"Inference course","url":"https://beyondtokens.si/inference/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Inference course","item":"https://beyondtokens.si/inference/"},{"@type":"ListItem","position":3,"name":"Serving many users on one GPU — how batching actually works","item":"https://beyondtokens.si/inference/continuous-batching-many-users/"}]},{"@type":"VideoObject","name":"Serving many users on one GPU — how batching actually works","description":"Static batching, continuous batching, prefill-decode interference and chunked prefill — the scheduler decisions that turn one GPU into a service and set your tail latency.","thumbnailUrl":["https://i.ytimg.com/vi/TLKjzYFTIo0/maxresdefault.jpg"],"uploadDate":"2026-10-26T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/TLKjzYFTIo0","url":"https://www.youtube.com/watch?v=TLKjzYFTIo0","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Lesson 04 · Scheduling</p>
+    <h1 class="article-title">Serving many users on one GPU — how batching actually works</h1>
+    <p class="article-lede">A GPU serving one request is a toy. Everything interesting happens when requests overlap, and the scheduler that decides how is the difference between 200 and 2,000 tokens per second on the same hardware.</p>
+    <p class="article-meta">26 October 2026 · 12:02 · 1137 words</p>
+  </header>
+
+  <div class="player" data-video="TLKjzYFTIo0" data-title="Serving many users on one GPU — how batching actually works">
+  <a class="player-poster" href="https://www.youtube.com/watch?v=TLKjzYFTIo0" target="_blank" rel="noopener" aria-label="Play: Serving many users on one GPU — how batching actually works">
+    <img src="https://i.ytimg.com/vi/TLKjzYFTIo0/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
+    <span class="player-play" aria-hidden="true"></span>
+    <span class="player-meta">@BeyondTokensLab · watch on YouTube</span>
+  </a>
+</div>
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="why-batch-at-all">Why batch at all</h2>
+<p>Decode at batch size 1 reads the entire model to produce one token. That is the definition of wasted bandwidth. If you process several sequences at once, the same weight read produces several tokens, and the arithmetic intensity — and therefore the useful work per byte — rises with the batch.</p>
+<p>The limit is memory, not compute. From lesson 02: an 8B model on an 80 GB card leaves room for roughly 56 concurrent 8k-token sequences. Everything below is about how to use that room well.</p>
+<h2 id="static-batching-and-its-two-wastes">Static batching and its two wastes</h2>
+<p>The obvious implementation: collect N requests, pad them to the same length, run the whole batch until <em>every</em> sequence finishes.</p>
+<p>Both halves of that are wasteful.</p>
+<p><strong>Padding waste.</strong> Sequences finish at different times. If one request in a batch of 32 finishes after 40 tokens and the rest finish after 8, the GPU has been doing nothing useful for those 32 slots for 32 tokens each.</p>
+<p><strong>Head-of-line blocking.</strong> A new request arriving one millisecond into a 30-second batch waits for the entire batch, even though there is free capacity as soon as one sequence finishes.</p>
+<figure class="fig"><svg viewBox="0 0 720 210" role="img" aria-label="Static versus continuous batching timelines">
+  <text x="0" y="14" font-family="monospace" font-size="9" fill="#6F6957">STATIC</text>
+  <g>
+    <rect x="80" y="24" width="300" height="14" fill="#17150F" opacity=".55"/>
+    <rect x="80" y="44" width="180" height="14" fill="#17150F" opacity=".55"/>
+    <rect x="80" y="64" width="420" height="14" fill="#17150F" opacity=".55"/>
+    <rect x="80" y="84" width="120" height="14" fill="#17150F" opacity=".55"/>
+    <rect x="380" y="24" width="120" height="14" fill="#C2452D" opacity=".18"/>
+    <rect x="260" y="44" width="240" height="14" fill="#C2452D" opacity=".18"/>
+    <rect x="200" y="84" width="300" height="14" fill="#C2452D" opacity=".18"/>
+    <text x="440" y="35" font-family="monospace" font-size="8" fill="#C2452D">WAITING</text>
+    <text x="510" y="107" font-family="monospace" font-size="8" fill="#6F6957">batch ends at slowest</text>
+  </g>
+  <text x="0" y="130" font-family="monospace" font-size="9" fill="#6F6957">CONTINUOUS</text>
+  <g>
+    <rect x="80" y="140" width="300" height="14" fill="#17150F" opacity=".55"/>
+    <rect x="80" y="160" width="180" height="14" fill="#17150F" opacity=".55"/>
+    <rect x="80" y="180" width="420" height="14" fill="#17150F" opacity=".55"/>
+    <rect x="260" y="140" width="70" height="14" fill="#2C4A5A" opacity=".65"/>
+    <rect x="330" y="140" width="50" height="14" fill="#2C4A5A" opacity=".65"/>
+    <rect x="500" y="140" width="120" height="14" fill="#2C4A5A" opacity=".65"/>
+    <rect x="260" y="160" width="250" height="14" fill="#2C4A5A" opacity=".65"/>
+    <rect x="500" y="180" width="90" height="14" fill="#2C4A5A" opacity=".65"/>
+    <text x="575" y="132" font-family="monospace" font-size="8" fill="#2C4A5A">SLOTS REFILLED</text>
+  </g>
+</svg><figcaption>Static batching holds slots open until the slowest sequence ends. Continuous batching makes an admission decision every single step, so a freed slot is refilled immediately.</figcaption></figure>
+<h2 id="continuous-batching">Continuous batching</h2>
+<p>Iteration-level scheduling fixes both. The scheduler makes a decision at every decode step rather than once per batch:</p>
+<ol class="list"><li>Any sequence that emitted its stop token leaves and frees its KV blocks.</li><li>Any queued request that fits in the free blocks is admitted and prefilled.</li><li>All resident sequences run one decode step together.</li></ol>
+<p>The batch composition changes every few milliseconds. This is what people mean by "continuous batching" (or "in-flight batching"), and it is the single most important reason modern engines are 10–20× faster than a naive loop. It is not a clever kernel; it is a scheduler sitting in the right loop.</p>
+<h2 id="prefill-and-decode-interfere">Prefill and decode interfere</h2>
+<p>Now a second problem. Prefill is compute-heavy and takes time proportional to prompt length. Decode steps are short. If a 30,000-token prefill is scheduled as a normal batch member, every other request in the batch waits for it — a visible stall in the middle of a stream.</p>
+<p>You can feel this in production as <strong>inter-token latency outliers</strong>: smooth 30 ms gaps, then a 400 ms gap when a new user pastes a document.</p>
+<p><strong>Chunked prefill</strong> solves it by splitting long prompts into chunks (often 512–2,048 tokens) and interleaving one chunk with decode steps. Each step stays bounded, so decode latency stays flat. The cost is that the new user's TTFT rises slightly — a good trade, because it protects everyone else's stream.</p>
+<div class="table-wrap"><table><thead><tr><th>Scheduling choice</th><th>Effect on TTFT</th><th>Effect on inter-token latency</th></tr></thead><tbody><tr><td>Prefill prioritised as a whole</td><td>low for the new user</td><td>spikes for everyone resident</td></tr><tr><td>Chunked prefill, interleaved</td><td>slightly higher</td><td>flat</td></tr><tr><td>Decode prioritised, prefill starved</td><td>very high</td><td>flat</td></tr></tbody></table></div>
+<h2 id="when-memory-runs-out">When memory runs out</h2>
+<p>If a step needs more KV blocks than exist, the scheduler must do something. The options, in order of how much they hurt:</p>
+<ul class="list"><li><strong>Preempt and recompute.</strong> Drop a sequence's cache, re-prefill it later. Costs compute, preserves correctness.</li><li><strong>Preempt and swap.</strong> Copy blocks to host memory and back. Costs PCIe bandwidth, which is slow but predictable.</li><li><strong>Reject or queue.</strong> Honest, but the user sees an error or an unbounded wait.</li></ul>
+<p>This is the mechanism behind the classic production symptom "the API got slow at peak". Nothing in the model changed; the scheduler ran out of blocks and started recomputing.</p>
+<h2 id="the-numbers-that-matter">The numbers that matter</h2>
+<p>Take the 8B model on one 80 GB card, 8k context, ~56 resident sequences, 30 ms per decode step. Aggregate output throughput is bounded by:</p>
+<pre class="code" data-lang="text"><code>56 sequences × (1 token / 0.030 s)  ≈  1,870 tokens/s</code></pre>
+<p>That is the ceiling, and it holds only if every sequence stays resident and nothing is preempted. At 32 sequences, ~1,070 tokens/s. At batch 1, 33 tokens/s — the 209 tokens/s bandwidth ceiling divided by real-world inefficiency.</p>
+<p>The shape of the curve is what matters: throughput rises almost linearly with batch size until memory pressure, then flattens, then degrades as preemption begins. Every engine has this knee, and finding it on your workload is a day of measurement that will beat any amount of blog-post benchmarking.</p>
+<aside class="note"><p class="note-label">The tuning question, restated</p><p>Do not ask "what batch size is best?" Ask "what p95 inter-token latency does the product need, and what batch size maximises throughput without breaching it?" The answer is a number you measure on your prompt distribution, not a default you copy from a config file.</p></aside>
+<h2 id="what-to-remember">What to remember</h2>
+<ul class="list"><li>Static batching wastes capacity through padding and head-of-line blocking.</li><li>Continuous batching re-decides every step; it is the main reason modern serving is fast.</li><li>Long prefills destroy inter-token latency for everyone else — chunk them.</li><li>Under memory pressure the scheduler preempts, and that is what "getting slow at peak" means.</li></ul>
+      <nav class="pager" aria-label="More in this series">
+        <a class="pager-link pager-prev" href="/inference/attention-and-kv-cache/"><span class="pager-label">Previous</span><span class="pager-title">Attention and the KV cache at inference time</span></a>
+        <a class="pager-link pager-next" href="/inference/vllm-vs-sglang/"><span class="pager-label">Next</span><span class="pager-title">vLLM vs SGLang — what actually differs inside an inference engine</span></a>
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#why-batch-at-all">Why batch at all</a><a class="toc-item toc-l2" href="#static-batching-and-its-two-wastes">Static batching and its two wastes</a><a class="toc-item toc-l2" href="#continuous-batching">Continuous batching</a><a class="toc-item toc-l2" href="#prefill-and-decode-interfere">Prefill and decode interfere</a><a class="toc-item toc-l2" href="#when-memory-runs-out">When memory runs out</a><a class="toc-item toc-l2" href="#the-numbers-that-matter">The numbers that matter</a><a class="toc-item toc-l2" href="#what-to-remember">What to remember</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/inference/">Inference course</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

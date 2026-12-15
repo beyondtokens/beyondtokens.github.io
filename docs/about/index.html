@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About BeyondTokens — applied LLM systems, written down · BeyondTokens</title>
+<meta name="description" content="Why this site exists, what it covers, and the working assumptions behind it. Applied LLM systems — inference, agents, and the numbers that decide what they cost.">
+<link rel="canonical" href="https://beyondtokens.si/about/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="website">
+<meta property="og:title" content="About BeyondTokens — applied LLM systems, written down · BeyondTokens">
+<meta property="og:description" content="Why this site exists, what it covers, and the working assumptions behind it. Applied LLM systems — inference, agents, and the numbers that decide what they cost.">
+<meta property="og:url" content="https://beyondtokens.si/about/">
+<meta property="og:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="About BeyondTokens — applied LLM systems, written down · BeyondTokens">
+<meta name="twitter:description" content="Why this site exists, what it covers, and the working assumptions behind it. Applied LLM systems — inference, agents, and the numbers that decide what they cost.">
+<meta name="twitter:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"About","item":"https://beyondtokens.si/about/"}]}]}</script>
+</head>
+<body class="page">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide is-current">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<header class="page-head wrap">
+  <p class="kicker">About</p>
+  <h1 class="page-title">About</h1>
+  <p class="page-lede">BeyondTokens is a lab notebook for one narrow question: what actually happens when an LLM product runs, and why the numbers come out the way they do.</p>
+</header>
+<div class="wrap page-body">
+  <div class="page-grid">
+    <div class="prose">
+      <h2 id="the-name">The name</h2>
+<p>A token is the unit everything is priced in and almost nothing is explained in. Cost per token, tokens per second, context length, throughput — the language of the industry is tokens, but the interesting decisions live one layer down: why the token costs what it does, why the second token is fast and the first is slow, why your cache is full at 40 users.</p>
+<p>That layer is beyond the token. That is the whole thesis, and it is why every piece of work here starts with a measurement rather than an opinion.</p>
+<h2 id="what-i-work-on">What I work on</h2>
+<p>Applied AI on LLMs, from the API down:</p>
+<ul class="list"><li><strong>Closed-model APIs</strong> — Anthropic, OpenAI, Google. Pricing structure, caching behaviour, rate limits, structured output, and the failure modes that do not appear in the docs.</li><li><strong>Serving stacks</strong> — vLLM, SGLang, and the open-weight models you run yourself. Prefill and decode, KV cache arithmetic, batching, parallelism.</li><li><strong>Agent systems</strong> — memory, identity, orchestration, and what happens when a step fails halfway.</li></ul>
+<p>I do not work on image, video or audio generation models. That is a different set of constraints — diffusion sampling, latent spaces, different hardware profiles — and I would rather be honest about the boundary than write confidently past it.</p>
+<h2 id="what-i-believe-about-this-layer">What I believe about this layer</h2>
+<p><strong>Most LLM cost problems are context problems.</strong> Long prompts, undisciplined retrieval, and features that quietly grew from 400 to 3,000 output tokens. The serving optimisation is usually the second thing to fix, not the first.</p>
+<p><strong>Most agent problems are state problems.</strong> Memory that is written more than it is read, identity that is shared because per-agent credentials were annoying, retries that double-charge the tool. The model is rarely the thing that broke.</p>
+<p><strong>Benchmarks published without a latency target are marketing.</strong> Throughput at batch 256 predicts nothing about a product with 20 concurrent users at 9am.</p>
+<p><strong>Measurement beats argument, and it is cheap.</strong> One week of logged prompt lengths, output lengths, latencies and retry flags settles most architecture debates. Almost nobody does it, which is why there is a consulting page on this site.</p>
+<h2 id="how-this-site-is-built">How this site is built</h2>
+<p>Hand-written HTML generated from markdown by a small Python script — no framework, no build pipeline, no analytics beyond what the server sees. The written version of every video lives here because text is searchable, quotable, and still works when the video does not.</p>
+<p>There are no tracking pixels and no cookie banner, which means there is no cookie banner to dismiss.</p>
+<h2 id="elsewhere">Elsewhere</h2>
+<ul class="list"><li>Video: <a href="https://www.youtube.com/@BeyondTokensLab" rel="noopener">@BeyondTokensLab on YouTube</a></li><li>Short posts: <a href="https://x.com/BeyondTokensLab" rel="noopener">@BeyondTokensLab on X</a></li><li>Feed: <a href="/rss.xml">RSS</a></li></ul>
+<p>If you want to talk about a specific system, <a href="/work-with-me/">work with me</a> — or just email <strong>hello@beyondtokens.si</strong>.</p>
+    </div>
+    <div class="article-rail"><nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#the-name">The name</a><a class="toc-item toc-l2" href="#what-i-work-on">What I work on</a><a class="toc-item toc-l2" href="#what-i-believe-about-this-layer">What I believe about this layer</a><a class="toc-item toc-l2" href="#how-this-site-is-built">How this site is built</a><a class="toc-item toc-l2" href="#elsewhere">Elsewhere</a></nav><div class="rail-card"><p class="rail-label">Contact</p><p class="rail-text">hello@beyondtokens.si</p><a class="rail-link" href="mailto:hello@beyondtokens.si">Send a note →</a></div></div>
+  </div>
+</div>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

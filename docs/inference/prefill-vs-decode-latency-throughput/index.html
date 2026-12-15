@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prefill vs decode — the two halves of every LLM request · BeyondTokens</title>
+<meta name="description" content="Why the first token is slow and the rest are slow for an entirely different reason, plus the latency metrics (TTFT, TPOT, goodput) that actually describe your user&#x27;s experience.">
+<link rel="canonical" href="https://beyondtokens.si/inference/prefill-vs-decode-latency-throughput/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Prefill vs decode — the two halves of every LLM request · BeyondTokens">
+<meta property="og:description" content="Why the first token is slow and the rest are slow for an entirely different reason, plus the latency metrics (TTFT, TPOT, goodput) that actually describe your user&#x27;s experience.">
+<meta property="og:url" content="https://beyondtokens.si/inference/prefill-vs-decode-latency-throughput/">
+<meta property="og:image" content="https://i.ytimg.com/vi/8dnK5Sn0Rpo/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="Prefill vs decode — the two halves of every LLM request · BeyondTokens">
+<meta name="twitter:description" content="Why the first token is slow and the rest are slow for an entirely different reason, plus the latency metrics (TTFT, TPOT, goodput) that actually describe your user&#x27;s experience.">
+<meta name="twitter:image" content="https://i.ytimg.com/vi/8dnK5Sn0Rpo/maxresdefault.jpg">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","headline":"Prefill vs decode — the two halves of every LLM request","description":"Why the first token is slow and the rest are slow for an entirely different reason, plus the latency metrics (TTFT, TPOT, goodput) that actually describe your user's experience.","datePublished":"2026-10-26","dateModified":"2026-12-13","url":"https://beyondtokens.si/inference/prefill-vs-decode-latency-throughput/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":770,"keywords":"prefill, decode, ttft, tpot, latency, throughput, roofline","isPartOf":{"@type":"Course","name":"Inference course","url":"https://beyondtokens.si/inference/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Inference course","item":"https://beyondtokens.si/inference/"},{"@type":"ListItem","position":3,"name":"Prefill vs decode — the two halves of every LLM request","item":"https://beyondtokens.si/inference/prefill-vs-decode-latency-throughput/"}]},{"@type":"VideoObject","name":"Prefill vs decode — the two halves of every LLM request","description":"Why the first token is slow and the rest are slow for an entirely different reason, plus the latency metrics (TTFT, TPOT, goodput) that actually describe your user's experience.","thumbnailUrl":["https://i.ytimg.com/vi/8dnK5Sn0Rpo/maxresdefault.jpg"],"uploadDate":"2026-10-26T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/8dnK5Sn0Rpo","url":"https://www.youtube.com/watch?v=8dnK5Sn0Rpo","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Lesson 01 · Mechanics</p>
+    <h1 class="article-title">Prefill vs decode — the two halves of every LLM request</h1>
+    <p class="article-lede">One request, two workloads. Prefill saturates arithmetic units; decode starves them waiting on memory. If you measure one number called "latency" you will optimise the wrong half.</p>
+    <p class="article-meta">26 October 2026 · 10:42 · 770 words</p>
+  </header>
+
+  <div class="player" data-video="8dnK5Sn0Rpo" data-title="Prefill vs decode — the two halves of every LLM request">
+  <a class="player-poster" href="https://www.youtube.com/watch?v=8dnK5Sn0Rpo" target="_blank" rel="noopener" aria-label="Play: Prefill vs decode — the two halves of every LLM request">
+    <img src="https://i.ytimg.com/vi/8dnK5Sn0Rpo/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
+    <span class="player-play" aria-hidden="true"></span>
+    <span class="player-meta">@BeyondTokensLab · watch on YouTube</span>
+  </a>
+</div>
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="four-numbers-not-one">Four numbers, not one</h2>
+<p>"Latency" is useless as a single figure. A served model has at least four measurements that move independently, and product teams routinely pick the wrong one to optimise.</p>
+<div class="table-wrap"><table><thead><tr><th>Metric</th><th>What it measures</th><th>Felt by the user as</th></tr></thead><tbody><tr><td><strong>TTFT</strong> — time to first token</td><td>Queueing + prefill of the whole prompt</td><td>"did it even start?"</td></tr><tr><td><strong>TPOT / ITL</strong> — time per output token</td><td>One decode step</td><td>"is it typing fast enough to read?"</td></tr><tr><td><strong>E2E latency</strong></td><td>Total wall clock for the full response</td><td>"how long do I wait?"</td></tr><tr><td><strong>Throughput</strong></td><td>Tokens per second across all requests</td><td>your GPU bill</td></tr></tbody></table></div>
+<p>The relationships are simple and worth memorising:</p>
+<pre class="code" data-lang="text"><code>E2E  ≈  TTFT  +  (output_tokens − 1) × TPOT
+goodput  =  requests that meet both your TTFT and TPOT targets, per second</code></pre>
+<p>Goodput is the metric to put on a dashboard. Throughput without a latency target measures how efficiently you can ruin the experience.</p>
+<h2 id="prefill-parallelism-the-gpu-likes">Prefill: parallelism the GPU likes</h2>
+<p>During prefill, every prompt token is independent, so the GPU processes them as one matrix multiplication with a large batch dimension. Arithmetic intensity is high and the workload sits comfortably on the compute side of the roofline.</p>
+<p>The cost is straightforward: FLOPs ≈ <code>2 × params × prompt_tokens</code>. For an 8B model and a 2,000-token prompt:</p>
+<pre class="code" data-lang="text"><code>FLOPs  = 2 × 8e9 × 2000      = 3.2e13
+time   = 3.2e13 / 4e14       ≈ 80 ms     (at ~40% of H100 bf16 peak)</code></pre>
+<p>Two consequences follow. First, prompt length is a linear cost, and a 30,000-token RAG context is roughly fifteen times the prefill of a 2,000-token one. Second, a <em>faster</em> GPU genuinely helps here — prefill is the one phase that rewards FLOPS.</p>
+<p>There is a quadratic term too, from attention over the prompt, which only becomes dominant at very long contexts. At 2k tokens it is noise; at 100k it is not.</p>
+<h2 id="decode-a-bandwidth-problem-wearing-a-compute-costume">Decode: a bandwidth problem wearing a compute costume</h2>
+<p>Decode produces one token at a time. Each step must read the model's weights and the growing KV cache, and performs only <code>2 × params</code> FLOPs per sequence with them. The ratio of arithmetic to bytes read — arithmetic intensity — is roughly the batch size.</p>
+<p>At batch size 1, an 8B fp16 model reads 16 GB to produce one token. On an H100 (3.35 TB/s) that is a floor of about 4.8 ms per token, or 209 tokens/s. Nothing about the tensor cores is the limit; the memory bus is.</p>
+<aside class="note"><p class="note-label">The number that decides everything</p><p>Arithmetic intensity needed to saturate an H100 in bf16 is about <strong>295 FLOP/byte</strong> (989 TFLOPS ÷ 3.35 TB/s). Decode has an intensity of roughly <em>batch size</em>. Below a batch of ~300, you are memory-bound and paying for compute you cannot use — which is why every serious serving engine is obsessed with batching, and why a bigger batch is nearly free throughput until the KV cache fills memory.</p></aside>
+<h2 id="the-queue-is-usually-the-problem">The queue is usually the problem</h2>
+<p>In production, the dominant term in TTFT is often not prefill at all — it is waiting for a slot. A request that arrives when all sequences are occupied sits in a queue, and the scheduler decides how long.</p>
+<p>This creates the central tension of serving:</p>
+<ul class="list"><li><strong>Bigger batches</strong> → more tokens/s per GPU → lower cost per token, but each request waits longer.</li><li><strong>Smaller batches</strong> → better tail latency, but you pay for idle silicon.</li></ul>
+<p>There is no setting that optimises both. There is only a choice of which one your product needs, made explicit. Interactive chat wants tight TPOT and moderate batch. Offline summarisation wants maximum throughput and does not care if a job waits four seconds.</p>
+<h2 id="why-published-tokens-s-numbers-are-almost-meaningless">Why published tokens/s numbers are almost meaningless</h2>
+<p>A benchmark that says "3,000 tokens/s" has told you nothing until it also tells you batch size, input length, output length, model precision, and which latency SLO was met. The same GPU can produce 200 tokens/s at batch 1 and 4,000 tokens/s at batch 256. If a vendor quotes throughput without a latency target, they are quoting their best case and your worst.</p>
+<p>The correct comparison is a curve, not a number: for your prompt and output length distribution, plot achievable tokens/s against p95 TPOT. Every engine has that curve; the interesting question is where it sits and how sharply it falls off.</p>
+<h2 id="what-to-remember">What to remember</h2>
+<ul class="list"><li>TTFT is queueing plus prefill; TPOT is decode. They respond to different fixes.</li><li>Prefill is compute-bound and scales with prompt length; decode is bandwidth-bound and scales with model size.</li><li>Goodput — throughput under a latency SLO — is the only throughput number worth reporting.</li><li>Published tokens/s figures are uninterpretable without batch size and latency targets.</li></ul>
+      <nav class="pager" aria-label="More in this series">
+        <a class="pager-link pager-prev" href="/inference/how-llm-inference-actually-works/"><span class="pager-label">Previous</span><span class="pager-title">How LLM inference actually works</span></a>
+        <a class="pager-link pager-next" href="/inference/gpu-memory-flops-limits/"><span class="pager-label">Next</span><span class="pager-title">GPU memory, FLOPs, and the real limits of LLM inference</span></a>
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#four-numbers-not-one">Four numbers, not one</a><a class="toc-item toc-l2" href="#prefill-parallelism-the-gpu-likes">Prefill: parallelism the GPU likes</a><a class="toc-item toc-l2" href="#decode-a-bandwidth-problem-wearing-a-compute-costume">Decode: a bandwidth problem wearing a compute costume</a><a class="toc-item toc-l2" href="#the-queue-is-usually-the-problem">The queue is usually the problem</a><a class="toc-item toc-l2" href="#why-published-tokens-s-numbers-are-almost-meaningless">Why published tokens/s numbers are almost meaningless</a><a class="toc-item toc-l2" href="#what-to-remember">What to remember</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/inference/">Inference course</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

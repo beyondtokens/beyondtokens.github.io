@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to size and cost an LLM inference deployment · BeyondTokens</title>
+<meta name="description" content="A six-step procedure that turns a latency target and a traffic estimate into a GPU count and a cost per million tokens — plus the hidden costs that make self-hosting lose to an API.">
+<link rel="canonical" href="https://beyondtokens.si/inference/size-and-cost-a-deployment/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to size and cost an LLM inference deployment · BeyondTokens">
+<meta property="og:description" content="A six-step procedure that turns a latency target and a traffic estimate into a GPU count and a cost per million tokens — plus the hidden costs that make self-hosting lose to an API.">
+<meta property="og:url" content="https://beyondtokens.si/inference/size-and-cost-a-deployment/">
+<meta property="og:image" content="https://i.ytimg.com/vi/Qjib-q36sjw/maxresdefault.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="How to size and cost an LLM inference deployment · BeyondTokens">
+<meta name="twitter:description" content="A six-step procedure that turns a latency target and a traffic estimate into a GPU count and a cost per million tokens — plus the hidden costs that make self-hosting lose to an API.">
+<meta name="twitter:image" content="https://i.ytimg.com/vi/Qjib-q36sjw/maxresdefault.jpg">
+<meta name="theme-color" content="#F3F0E7">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","headline":"How to size and cost an LLM inference deployment","description":"A six-step procedure that turns a latency target and a traffic estimate into a GPU count and a cost per million tokens — plus the hidden costs that make self-hosting lose to an API.","datePublished":"2026-10-26","dateModified":"2026-12-13","url":"https://beyondtokens.si/inference/size-and-cost-a-deployment/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":820,"keywords":"cost per token, capacity planning, gpu cost, break-even, economics","isPartOf":{"@type":"Course","name":"Inference course","url":"https://beyondtokens.si/inference/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Inference course","item":"https://beyondtokens.si/inference/"},{"@type":"ListItem","position":3,"name":"How to size and cost an LLM inference deployment","item":"https://beyondtokens.si/inference/size-and-cost-a-deployment/"}]},{"@type":"VideoObject","name":"How to size and cost an LLM inference deployment","description":"A six-step procedure that turns a latency target and a traffic estimate into a GPU count and a cost per million tokens — plus the hidden costs that make self-hosting lose to an API.","thumbnailUrl":["https://i.ytimg.com/vi/Qjib-q36sjw/maxresdefault.jpg"],"uploadDate":"2026-10-26T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/Qjib-q36sjw","url":"https://www.youtube.com/watch?v=Qjib-q36sjw","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/inference/">Course</a>
+      <a href="/notes/">Notes</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Lesson 07 · Economics</p>
+    <h1 class="article-title">How to size and cost an LLM inference deployment</h1>
+    <p class="article-lede">Every other lesson in this course exists to make this one possible: a defensible number for what your inference costs, derived from your workload rather than from a vendor's price list.</p>
+    <p class="article-meta">26 October 2026 · 12:23 · 820 words</p>
+  </header>
+
+  <div class="player" data-video="Qjib-q36sjw" data-title="How to size and cost an LLM inference deployment">
+  <a class="player-poster" href="https://www.youtube.com/watch?v=Qjib-q36sjw" target="_blank" rel="noopener" aria-label="Play: How to size and cost an LLM inference deployment">
+    <img src="https://i.ytimg.com/vi/Qjib-q36sjw/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
+    <span class="player-play" aria-hidden="true"></span>
+    <span class="player-meta">@BeyondTokensLab · watch on YouTube</span>
+  </a>
+</div>
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="the-procedure">The procedure</h2>
+<p>Six steps. Do them in order; each one constrains the next.</p>
+<ol class="list"><li><strong>Fix the SLO.</strong> A p95 TTFT and a p95 inter-token latency that the product actually needs. Not "as fast as possible" — a number.</li><li><strong>Characterise the traffic.</strong> Mean and p95 prompt tokens, mean and p95 output tokens, requests per second at peak and average, and the concurrency curve over a day.</li><li><strong>Compute per-replica capacity.</strong> Given the model, GPU and SLO, how many tokens per second can one replica sustain? Measure, do not guess.</li><li><strong>Size for peak, not average.</strong> Replicas = peak concurrency ÷ per-replica concurrency, plus headroom for failover and bursts.</li><li><strong>Price it.</strong> <code>cost per 1M output tokens = (hourly GPU cost × replicas) ÷ (output tokens per hour) × 1,000,000</code>.</li><li><strong>Compare against the alternatives</strong> — a managed API, a cheaper model, a shorter context — before you commit.</li></ol>
+<h2 id="a-worked-example">A worked example</h2>
+<p>Assumptions, all of which you should replace with your own measurements:</p>
+<pre class="code" data-lang="text"><code>Model           8B, bf16, GQA
+GPU             1 × H100 80 GB, rented at ~$2.50/hour
+Prompt          2,000 tokens mean, 6,000 p95
+Output          400 tokens mean
+SLO             p95 TTFT &lt; 1.2s, p95 TPOT &lt; 40ms
+Capacity        ~50 concurrent sequences at 8k context
+Throughput      ~1,600 output tokens/s at that concurrency</code></pre>
+<p>At full utilisation:</p>
+<pre class="code" data-lang="text"><code>tokens per hour  = 1,600 × 3,600        = 5,760,000
+cost per 1M      = $2.50 / 5.76         ≈ $0.43 per 1M output tokens</code></pre>
+<p>Now the part teams skip — utilisation. Real services are not at 100% of peak concurrency all day:</p>
+<div class="table-wrap"><table><thead><tr><th>Average utilisation</th><th>Effective cost per 1M output tokens</th></tr></thead><tbody><tr><td>100%</td><td>$0.43</td></tr><tr><td>50%</td><td>$0.87</td></tr><tr><td>25%</td><td>$1.74</td></tr><tr><td>10%</td><td>$4.34</td></tr><tr><td>5%</td><td>$8.68</td></tr></tbody></table></div>
+<p>The same hardware, the same code, and an order of magnitude difference in unit cost. This table is why "self-hosting is cheaper" is neither true nor false — it is a statement about utilisation, and most teams have no idea what theirs is.</p>
+<h2 id="the-costs-that-do-not-appear-in-the-formula">The costs that do not appear in the formula</h2>
+<ul class="list"><li><strong>Idle capacity for peak.</strong> You size for 2pm and pay at 3am. This is the dominant term for consumer products with diurnal traffic.</li><li><strong>Engineering time.</strong> Two engineers at half-time is more than the GPU bill at small scale. Schedulers, upgrades, kernel regressions, and the on-call rotation are real.</li><li><strong>Evaluation and regression testing.</strong> Every model or engine change needs a harness, or you will ship quality regressions quietly.</li><li><strong>Retries and failures.</strong> Client retries multiply token spend; a 5% retry rate is a 5% bill increase with no user-visible benefit.</li><li><strong>Context drift.</strong> Average prompt length grows as features ship. A 30% increase in context is a 30% increase in prefill cost and a proportional cut in concurrency.</li><li><strong>Cold start.</strong> Loading 140 GB of weights from object storage takes minutes. Autoscaling helps with the bill and hurts the first request after a scale-up.</li></ul>
+<h2 id="when-a-managed-api-wins">When a managed API wins</h2>
+<p>Be honest about the crossover:</p>
+<div class="table-wrap"><table><thead><tr><th>Situation</th><th>Cheaper option</th></tr></thead><tbody><tr><td>Under ~50M output tokens/month</td><td>almost always a managed API</td></tr><tr><td>Spiky, diurnal traffic</td><td>managed API — you are buying their utilisation</td></tr><tr><td>Frontier-size model</td><td>API; the model is the product</td></tr><tr><td>Steady high volume, &gt;500M tokens/month</td><td>self-host starts to win</td></tr><tr><td>Data residency or regulated data</td><td>self-host, regardless of cost</td></tr><tr><td>A fine-tune or an open model is the point</td><td>self-host</td></tr><tr><td>Need sub-100 ms TTFT at scale</td><td>self-host, or a dedicated deployment</td></tr></tbody></table></div>
+<p>The rule of thumb: managed APIs price your usage against <em>their</em> peak utilisation. You win by self-hosting only when your own utilisation is high and predictable, or when a constraint other than price forces it.</p>
+<h2 id="comparing-models-not-just-hosts">Comparing models, not just hosts</h2>
+<p>Unit cost per token is the wrong comparison across models, because quality differs. The useful ratio is <strong>cost per successful task</strong>:</p>
+<pre class="code" data-lang="text"><code>cost per resolved support ticket
+  = (tokens per attempt × price per token) × (1 / success rate)</code></pre>
+<p>A model that is 3× cheaper per token and fails 20% more often is not cheaper. This is the argument for maintaining a small eval set with real tasks from your product — even fifty labelled examples turns model selection from an opinion into a calculation.</p>
+<aside class="note"><p class="note-label">The two-line audit anyone can run</p><p>Log prompt tokens, output tokens, model, latency and retry flag for one week. Almost every cost problem announces itself in that table before any architecture change: a long tail of 40k-token prompts, a feature quietly generating 3,000-token outputs, or 12% retries on a single endpoint. The fix is usually a product decision, not a serving optimisation.</p></aside>
+<h2 id="what-to-remember">What to remember</h2>
+<ul class="list"><li>Cost per token is a function of utilisation; publish the utilisation assumption or the number is meaningless.</li><li>Size for peak concurrency and p95 context, not means.</li><li>Hidden costs — idle capacity, engineering, evals, retries, context drift — dominate at small scale.</li><li>Compare cost per successful task, not cost per token.</li><li>Self-hosting wins on steady, high, predictable volume or a hard constraint. Otherwise the API is cheaper than it looks.</li></ul>
+      <nav class="pager" aria-label="More in this series">
+        <a class="pager-link pager-prev" href="/inference/multi-gpu-parallelism/"><span class="pager-label">Previous</span><span class="pager-title">Multi-GPU inference — tensor, pipeline and expert parallelism</span></a>
+        
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#the-procedure">The procedure</a><a class="toc-item toc-l2" href="#a-worked-example">A worked example</a><a class="toc-item toc-l2" href="#the-costs-that-do-not-appear-in-the-formula">The costs that do not appear in the formula</a><a class="toc-item toc-l2" href="#when-a-managed-api-wins">When a managed API wins</a><a class="toc-item toc-l2" href="#comparing-models-not-just-hosts">Comparing models, not just hosts</a><a class="toc-item toc-l2" href="#what-to-remember">What to remember</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/inference/">Inference course</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Site</p>
+      <a href="/inference/">Inference course</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/work-with-me/">Work with me</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written, measured and published independently.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>
