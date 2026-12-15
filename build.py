@@ -436,7 +436,7 @@ def shell(*, title, description, canonical, body, jsonld=None, og_type="website"
               + "</script>")
     robots = ('noindex,nofollow' if noindex
               else 'index,follow,max-image-preview:large')
-    return fill(BASE, {
+    out = fill(BASE, {
         "TITLE": esc(title),
         "DESC": esc(description),
         "CANON": SITE["url"] + canonical,
@@ -458,6 +458,7 @@ def shell(*, title, description, canonical, body, jsonld=None, og_type="website"
                        if any(p["slug"] == "checklist" and not is_draft(p) for p in PAGES)
                        else ""),
     })
+    return expand(out)
 
 
 DRAFT_BANNER = (
@@ -469,7 +470,7 @@ DRAFT_BANNER = (
 
 RAIL_CHECK_CARD = (
     '<div class="rail-card"><p class="rail-label">Checklist</p>'
-    '<p class="rail-text">36 questions to run against an LLM feature before it ships.</p>'
+    '<p class="rail-text">{{CHECK_COUNT}} questions to run against an LLM feature before it ships.</p>'
     '<a class="rail-link" href="/checklist/">Open it →</a></div>'
 )
 
@@ -480,6 +481,60 @@ def is_draft(item: dict) -> bool:
 
 def published(items: list[dict]) -> list[dict]:
     return [i for i in items if not is_draft(i)]
+
+
+def _checklist_stats() -> tuple[int, int]:
+    """(checks, sections with checks) — counted from the source, never typed by hand."""
+    for page in PAGES:
+        if page["slug"] == "checklist":
+            checks = len(re.findall(r"^- ", page["body"], re.M))
+            sections = sum(
+                1 for part in re.split(r"^## ", page["body"], flags=re.M)[1:]
+                if re.search(r"^- ", part, re.M)
+            )
+            return checks, sections
+    return 0, 0
+
+
+_TOKEN_CACHE: dict | None = None
+
+
+def site_tokens() -> dict:
+    """Counts and dates that every page can reference. Recomputed on every build."""
+    global _TOKEN_CACHE
+    if _TOKEN_CACHE is None:
+        _TOKEN_CACHE = _compute_tokens()
+    return _TOKEN_CACHE
+
+
+def _compute_tokens() -> dict:
+    checks, groups = _checklist_stats()
+    everything = [*published(PATTERNS), *published(NOTES), *published(SERIES), *published(PAGES)]
+    dates = [i.get("updated") or i.get("date") for i in everything if i.get("updated") or i.get("date")]
+    latest = max(dates) if dates else dt.date.today().isoformat()
+    try:
+        latest_fmt = dt.date.fromisoformat(latest).strftime("%B %Y")
+    except ValueError:
+        latest_fmt = latest
+    today = dt.date.today()
+    return {
+        "{{CHECK_COUNT}}": str(checks),
+        "{{CHECK_GROUPS}}": str(groups),
+        "{{PATTERN_COUNT}}": str(len(published(PATTERNS))),
+        "{{NOTE_COUNT}}": str(len(published(NOTES))),
+        "{{LESSON_COUNT}}": str(len(published(SERIES))),
+        "{{PAGE_COUNT}}": str(len(published(PAGES))),
+        "{{VIDEO_COUNT}}": str(len([i for i in everything if i.get("video")])),
+        "{{WORD_COUNT}}": f"{sum(i['wordcount'] for i in everything):,}",
+        "{{UPDATED}}": latest_fmt,
+        "{{REV}}": f"{today.year}.{today.month:02d}",
+    }
+
+
+def expand(text: str) -> str:
+    for token, value in site_tokens().items():
+        text = text.replace(token, value)
+    return text
 
 
 def build_home() -> None:
@@ -788,7 +843,8 @@ def build_plain_page(page: dict) -> None:
         "KICKER": page.get("kicker", ""),
         "H1": inline(page["title"]),
         "LEDE": inline(page.get("lede", "")),
-        "META": page.get("meta", ""),
+        "META": (f'<p class="article-meta"><span>{page["meta"]}</span></p>'
+                 if page.get("meta") else ""),
         "BODY": page["html"],
         "TOC": toc_html,
         "RAIL": rail,

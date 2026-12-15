@@ -1,7 +1,7 @@
 ---
 title: LLM system design patterns
 description: A catalogue of design patterns for LLM products — routing, context budgets, durable agent loops, tool permissions, evals and caching. Problem, forces, shape, failure modes, decision rule.
-lede: Six patterns that decide whether an LLM feature survives production. Each one is written the way I would explain it to a team on a Tuesday: what problem it solves, what it costs, what breaks first, and the rule for choosing.
+lede: The patterns that decide whether an LLM feature survives production. Each one is written the way I would explain it to a team on a Tuesday: what problem it solves, what it costs, what breaks first, and the rule for choosing.
 kicker: Catalogue
 ---
 
