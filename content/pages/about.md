@@ -1,24 +1,25 @@
 ---
 title: About
-seo_title: About BeyondTokens — applied LLM systems, written down
-description: Why this site exists, what it covers, and the working assumptions behind it. Applied LLM systems — inference, agents, and the numbers that decide what they cost.
-lede: BeyondTokens is a lab notebook for one narrow question: what actually happens when an LLM product runs, and why the numbers come out the way they do.
+seo_title: About BeyondTokens — LLM system design
+description: Why this site exists, what it covers, and the working assumptions behind it. System design for LLM products — architecture, agents, and the numbers that decide what they cost.
+lede: BeyondTokens is a working notebook for one narrow question: how do you design the system around a language model so that it survives contact with production?
 kicker: About
 ---
 
 ## The name
 
-A token is the unit everything is priced in and almost nothing is explained in. Cost per token, tokens per second, context length, throughput — the language of the industry is tokens, but the interesting decisions live one layer down: why the token costs what it does, why the second token is fast and the first is slow, why your cache is full at 40 users.
+Everything in this industry is priced in tokens and explained in none of them. Cost per token, tokens per second, context length, throughput — the vocabulary is token-shaped, but the decisions that decide whether a product works live one layer up: what routes a request, what owns state, what happens when a step fails, who is allowed to act.
 
-That layer is beyond the token. That is the whole thesis, and it is why every piece of work here starts with a measurement rather than an opinion.
+That layer is *beyond* the token. And the domain suffix is not Slovenia — `.si` is for **superintelligence**, which is the thing everyone is supposedly building and almost nobody is designing for.
 
 ## What I work on
 
-Applied AI on LLMs, from the API down:
+System design for LLM products. Concretely:
 
-- **Closed-model APIs** — Anthropic, OpenAI, Google. Pricing structure, caching behaviour, rate limits, structured output, and the failure modes that do not appear in the docs.
-- **Serving stacks** — vLLM, SGLang, and the open-weight models you run yourself. Prefill and decode, KV cache arithmetic, batching, parallelism.
-- **Agent systems** — memory, identity, orchestration, and what happens when a step fails halfway.
+- **Architecture around the model** — routing, context budgets, caching, state, failure handling, and the eval harness that keeps all of it honest.
+- **Agent systems** — durable loops, memory, tool permissions, orchestration, and what happens when a step dies halfway.
+- **The closed-model APIs** — Anthropic, OpenAI, Google. Pricing structure, caching behaviour, rate limits, structured output, and the failure modes that do not appear in the docs.
+- **The serving layer underneath** — enough to reason about cost and latency: prefill and decode, KV cache, batching, when self-hosting makes sense. That is the [foundations course](/inference/), kept deliberately separate from the design work.
 
 I do not work on image, video or audio generation models. That is a different set of constraints — diffusion sampling, latent spaces, different hardware profiles — and I would rather be honest about the boundary than write confidently past it.
 

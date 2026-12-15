@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Give every tool call its own credential · BeyondTokens</title>
+<meta name="description" content="Why one API key for a whole agent fleet is an audit problem and a blast-radius problem — and how to scope, shorten and attribute tool permissions without building an identity provider.">
+<link rel="canonical" href="https://beyondtokens.si/patterns/least-privilege-tools/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Give every tool call its own credential · BeyondTokens">
+<meta property="og:description" content="Why one API key for a whole agent fleet is an audit problem and a blast-radius problem — and how to scope, shorten and attribute tool permissions without building an identity provider.">
+<meta property="og:url" content="https://beyondtokens.si/patterns/least-privilege-tools/">
+<meta property="og:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="Give every tool call its own credential · BeyondTokens">
+<meta name="twitter:description" content="Why one API key for a whole agent fleet is an audit problem and a blast-radius problem — and how to scope, shorten and attribute tool permissions without building an identity provider.">
+<meta name="twitter:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="theme-color" content="#0B0D0F">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jetbrains-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Give every tool call its own credential","description":"Why one API key for a whole agent fleet is an audit problem and a blast-radius problem — and how to scope, shorten and attribute tool permissions without building an identity provider.","datePublished":"","dateModified":"2026-12-13","url":"https://beyondtokens.si/patterns/least-privilege-tools/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":819,"keywords":"tool permissions, agent identity, prompt injection, least privilege","isPartOf":{"@type":"CollectionPage","name":"Pattern catalogue","url":"https://beyondtokens.si/patterns/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Pattern catalogue","item":"https://beyondtokens.si/patterns/"},{"@type":"ListItem","position":3,"name":"Give every tool call its own credential","item":"https://beyondtokens.si/patterns/least-privilege-tools/"}]}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="statusbar">
+  <div class="statusbar-inner">
+    <span><b>BeyondTokens</b> // systems design for llm products</span>
+    <span>rev 2026.12 <span class="sig">●</span> si</span>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>si</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/patterns/">Patterns</a>
+      <a href="/notes/">Notes</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Permissions</p>
+    <h1 class="article-title">Give every tool call its own credential</h1>
+    <p class="article-lede">Your agent reads hostile text for a living. If that agent also holds a credential that can reach everything the platform can reach, then the prompt injection is not the vulnerability — the credential is.</p>
+    <p class="article-meta"><span>P04</span> <span>819 words</span> <span>updated 13 December 2026</span></p>
+  </header>
+
+  
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="the-problem">The problem</h2>
+<p>Tool access is usually granted once, at the service level, because it is convenient:</p>
+<pre class="code" data-lang="text"><code>AGENT_API_KEY=sk_live_...        # read/write, all tenants, no expiry</code></pre>
+<p>That single line produces four failures at once, and none of them look like a bug:</p>
+<ol class="list"><li><strong>No subject.</strong> Logs say "the agent" did it. Nobody can say which conversation, which user, which tenant.</li><li><strong>No scope.</strong> The summarise-this-document agent can call refund. It will not, until something in the document tells it to.</li><li><strong>No expiry.</strong> A key leaked into a log, a trace or a screenshot works until someone rotates it — which means a deploy.</li><li><strong>No delegation.</strong> When agent A calls agent B, authority silently widens instead of narrowing.</li></ol>
+<p>The threat model is not a malicious agent. It is a normal agent processing untrusted input — a customer email, a retrieved web page, a PDF — that happens to contain instructions.</p>
+<h2 id="forces">Forces</h2>
+<div class="table-wrap"><table><thead><tr><th>Force</th><th>What it pushes you toward</th></tr></thead><tbody><tr><td>Blast radius</td><td>one scoped credential per call</td></tr><tr><td>Operational friction</td><td>one long-lived key</td></tr><tr><td>Auditability</td><td>identity on every action</td></tr><tr><td>Latency</td><td>no token exchange round trip</td></tr><tr><td>Engineering time</td><td>whatever the SDK does by default</td></tr></tbody></table></div>
+<p>The honest tension: per-call scoping costs latency and integration work, and the benefit is invisible until the incident. That is why it never gets prioritised — and why it is worth a fixed design rather than an aspiration.</p>
+<h2 id="shape">Shape</h2>
+<p>Three layers, adoptable in order:</p>
+<p><strong>1. Scoped static credentials (a day of work).</strong> One credential per tool, per environment, with the narrowest scope the API offers. The agent runtime holds them; the model never sees them. This alone removes the "summarise agent can refund" failure.</p>
+<p><strong>2. Short-lived tokens per task (a week).</strong> The runtime exchanges its own workload identity for a token scoped to one task and one tenant, TTL measured in minutes. Downstream services verify the scope, not the caller's name.</p>
+<pre class="code" data-lang="text"><code>agent runtime ──(task_id, tenant, tool)──▶ issuer
+                                            │
+                          short-lived token │ aud: tool, sub: task, exp: +5m
+                                            ▼
+                            tool service validates aud + tenant</code></pre>
+<p><strong>3. Per-call grants (a month).</strong> The grant names the exact resource and operation: <code>read:ticket:8841</code> rather than <code>support:read</code>. This is what makes an allowlist possible at all, and it is the only layer that meaningfully contains a successful injection.</p>
+<p>Invariants that hold at every layer:</p>
+<ul class="list"><li><strong>The credential is never in the prompt.</strong> Not in the system message, not in a tool result, not in an error string. If the model can print it, it can leak it.</li><li><strong>Delegation narrows.</strong> A sub-agent receives a subset of the parent's grants. Never the parent's token.</li><li><strong>Every action is attributable</strong> to <code>(agent_id, task_id, end_user, tenant)</code> in a queryable log.</li><li><strong>Deny is the default</strong>, and a denial is a handled state the agent can report — not an exception that crashes the loop.</li></ul>
+<h2 id="numbers">Numbers</h2>
+<p>The friction is measurable, and smaller than the objections suggest:</p>
+<div class="table-wrap"><table><thead><tr><th>Approach</th><th>Added latency per tool call</th><th>Blast radius of one injection</th></tr></thead><tbody><tr><td>Shared key</td><td>0 ms</td><td>every tool, every tenant</td></tr><tr><td>Per-tool static key</td><td>0 ms</td><td>one tool, every tenant</td></tr><tr><td>Per-task token</td><td>3–15 ms (cached issuer)</td><td>one task, one tenant</td></tr><tr><td>Per-call grant</td><td>3–15 ms</td><td>one resource, one operation</td></tr></tbody></table></div>
+<p>The cost that actually matters is the audit one. For a support agent that runs 40 tool calls per task, "which calls did this conversation cause" is a single query with per-task tokens and a multi-day forensic exercise with a shared key.</p>
+<h2 id="where-it-breaks">Where it breaks</h2>
+<ul class="list"><li><strong>Token sprawl.</strong> Per-task tokens mean many short-lived credentials. Without an issuer cache, you have added a network hop to every tool call and a new availability dependency to your critical path.</li><li><strong>The confused deputy.</strong> A service that mints tokens for agents must check that the agent may act for that user. Skip the check and you have built a token vending machine.</li><li><strong>Scope creep by incident.</strong> Teams widen scopes to make authorisation errors go away. In six months everything is <code>*</code>, with more machinery than before. Track denied calls as a product metric, not a bug queue.</li><li><strong>Tool schemas leak capability.</strong> A tool named <code>admin_delete_user</code> in the schema tells an injected prompt exactly what to ask for. Names are part of the attack surface.</li><li><strong>Audit without retention.</strong> Per-action logging is the point, and it is also expensive. Decide retention before launch, not after the first incident.</li></ul>
+<h2 id="decision-rule">Decision rule</h2>
+<p><strong>Never let a model-bearing process hold a credential broader than one tool's scope.</strong> Start with per-tool static keys, move to per-task tokens the first time you have more than one tenant, and reserve per-call grants for anything that moves money or data.</p>
+<aside class="note"><p class="note-label">The ten-minute test</p><p>Ask: "if this agent's prompt were replaced by an attacker's prompt right now, what could it reach?" If the answer is "everything the platform can reach", you have a shared-key architecture regardless of how many keys you think you have.</p></aside>
+      <nav class="pager" aria-label="More in this series">
+        <a class="pager-link pager-prev" href="/patterns/durable-agent-loop/"><span class="pager-label">Previous</span><span class="pager-title">Durable agent loops — make every step resumable</span></a>
+        <a class="pager-link pager-next" href="/patterns/eval-harness/"><span class="pager-label">Next</span><span class="pager-title">Ship an eval harness before the next model upgrade</span></a>
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#the-problem">The problem</a><a class="toc-item toc-l2" href="#forces">Forces</a><a class="toc-item toc-l2" href="#shape">Shape</a><a class="toc-item toc-l2" href="#numbers">Numbers</a><a class="toc-item toc-l2" href="#where-it-breaks">Where it breaks</a><a class="toc-item toc-l2" href="#decision-rule">Decision rule</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/patterns/">Pattern catalogue</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Checklist</p>
+        <p class="rail-text">36 questions to run against an LLM feature before it ships.</p>
+        <a class="rail-link" href="/checklist/">Open it →</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review LLM architectures and agent systems for teams shipping on closed-model APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Design patterns and field notes for the layer between the model and the product.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Index</p>
+      <a href="/patterns/">Patterns</a>
+      <a href="/checklist/">Design checklist</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written and built independently. No trackers.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

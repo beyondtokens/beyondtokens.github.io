@@ -3,7 +3,7 @@
 <channel>
   <title>BeyondTokens</title>
   <link>https://beyondtokens.si</link>
-  <description>Long-form teardowns of how large language models actually run: inference stacks, agent runtimes, and the numbers that decide what you pay. Written by Anukriti Ranjan.</description>
+  <description>Design patterns, review checklists and field notes for engineers building LLM systems: routing, context budgets, durable agent loops, tool permissions and evals. Written by Anukriti Ranjan.</description>
   <language>en</language>
   <atom:link href="https://beyondtokens.si/rss.xml" rel="self" type="application/rss+xml"/>
   <item>
@@ -103,6 +103,48 @@
     <guid>https://beyondtokens.si/inference/size-and-cost-a-deployment/</guid>
     <pubDate>2026-10-26T09:00:00+00:00</pubDate>
     <description>A six-step procedure that turns a latency target and a traffic estimate into a GPU count and a cost per million tokens — plus the hidden costs that make self-hosting lose to an API.</description>
+  </item>
+  <item>
+    <title>Model routing — pay for the cheap path, escalate on evidence</title>
+    <link>https://beyondtokens.si/patterns/model-routing/</link>
+    <guid>https://beyondtokens.si/patterns/model-routing/</guid>
+    <pubDate>T09:00:00+00:00</pubDate>
+    <description>How to route LLM requests across model tiers without shipping silent quality drift. Includes the confidence problem, the judge problem, and the cost maths that decides if a cascade is worth building.</description>
+  </item>
+  <item>
+    <title>Budget the context window before the model eats it</title>
+    <link>https://beyondtokens.si/patterns/context-budget/</link>
+    <guid>https://beyondtokens.si/patterns/context-budget/</guid>
+    <pubDate>T09:00:00+00:00</pubDate>
+    <description>An explicit token allocation for system prompt, tools, retrieval, history and output — with the drop order, the failure modes, and the arithmetic that shows why unbounded retrieval quietly doubles your bill.</description>
+  </item>
+  <item>
+    <title>Durable agent loops — make every step resumable</title>
+    <link>https://beyondtokens.si/patterns/durable-agent-loop/</link>
+    <guid>https://beyondtokens.si/patterns/durable-agent-loop/</guid>
+    <pubDate>T09:00:00+00:00</pubDate>
+    <description>Why a while-loop agent loses work, double-charges tools and cannot be replayed — and the journal, lease and idempotency-key design that fixes it without adopting a workflow platform.</description>
+  </item>
+  <item>
+    <title>Give every tool call its own credential</title>
+    <link>https://beyondtokens.si/patterns/least-privilege-tools/</link>
+    <guid>https://beyondtokens.si/patterns/least-privilege-tools/</guid>
+    <pubDate>T09:00:00+00:00</pubDate>
+    <description>Why one API key for a whole agent fleet is an audit problem and a blast-radius problem — and how to scope, shorten and attribute tool permissions without building an identity provider.</description>
+  </item>
+  <item>
+    <title>Ship an eval harness before the next model upgrade</title>
+    <link>https://beyondtokens.si/patterns/eval-harness/</link>
+    <guid>https://beyondtokens.si/patterns/eval-harness/</guid>
+    <pubDate>T09:00:00+00:00</pubDate>
+    <description>A minimal evaluation setup built from production traces — 50 labelled tasks, a pass criterion, a cost column — and how it turns model changes from an argument into a measurement.</description>
+  </item>
+  <item>
+    <title>Three caches, and when each one pays for itself</title>
+    <link>https://beyondtokens.si/patterns/cache-hierarchy/</link>
+    <guid>https://beyondtokens.si/patterns/cache-hierarchy/</guid>
+    <pubDate>T09:00:00+00:00</pubDate>
+    <description>Prompt caching, exact-match result caching and semantic caching are different systems with different failure modes. Here is the key design, the hit-rate maths, and the one cache that will silently serve the wrong answer.</description>
   </item>
 </channel>
 </rss>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM system design checklist — 36 checks before you ship · BeyondTokens</title>
+<meta name="description" content="Thirty-six questions to run against an LLM feature before it goes to production, covering cost, latency, context, state, permissions and release. Written for engineers, not committees.">
+<link rel="canonical" href="https://beyondtokens.si/checklist/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LLM system design checklist — 36 checks before you ship · BeyondTokens">
+<meta property="og:description" content="Thirty-six questions to run against an LLM feature before it goes to production, covering cost, latency, context, state, permissions and release. Written for engineers, not committees.">
+<meta property="og:url" content="https://beyondtokens.si/checklist/">
+<meta property="og:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="LLM system design checklist — 36 checks before you ship · BeyondTokens">
+<meta name="twitter:description" content="Thirty-six questions to run against an LLM feature before it goes to production, covering cost, latency, context, state, permissions and release. Written for engineers, not committees.">
+<meta name="twitter:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="theme-color" content="#0B0D0F">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jetbrains-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"The LLM system design checklist","item":"https://beyondtokens.si/checklist/"}]}]}</script>
+</head>
+<body class="page page-checklist">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="statusbar">
+  <div class="statusbar-inner">
+    <span><b>BeyondTokens</b> // systems design for llm products</span>
+    <span>rev 2026.12 <span class="sig">●</span> si</span>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>si</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/patterns/">Patterns</a>
+      <a href="/notes/">Notes</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<header class="page-head wrap">
+  <p class="kicker">Checklist</p>
+  <h1 class="page-title">The LLM system design checklist</h1>
+  <p class="page-lede">Use this before a launch, before a scaling event, and before you accept a model upgrade. Each item is a question with a reason attached, because a checklist you cannot argue with is a checklist nobody uses.</p>
+</header>
+<div class="wrap page-body">
+  <div class="page-grid">
+    <div class="prose">
+      <h2 id="how-to-use-it">How to use it</h2>
+<p>Run it twice. First alone, marking each item <strong>yes / no / unknown</strong>. Then with whoever owns the system, because half of these are questions only they can answer — and "unknown" is the most useful answer on the page.</p>
+<p>Score it as: every <code>no</code> is a known risk you have accepted, and every <code>unknown</code> is a risk you have not measured. The second kind is what causes incidents.</p>
+<h2 id="cost">Cost</h2>
+<ul class="list"><li><strong>Can you state the cost per successful task, not per token?</strong> Token prices hide retry rates, escalations and abandoned sessions; cost per resolved task is the only number a finance review will not argue with.</li><li><strong>Is there a per-feature token budget, and does anything alert when it is exceeded?</strong> Context drifts upward with every release. Without a budget and an alert, the drift is discovered on the invoice.</li><li><strong>Do you know your retry rate, and does it appear in the cost model?</strong> A 5% retry rate is a 5% bill increase with no user-visible benefit, and it is invisible unless it is logged.</li><li><strong>Are you paying full price for input that never changes?</strong> System prompts and tool schemas are identical on every call; if they are not cached, you are paying 10–20× more than necessary for that prefix.</li><li><strong>Is the expensive path taken deliberately, or by default?</strong> If every request hits the frontier model, routing is a decision you have not made yet.</li><li><strong>Can you name the single largest cost contributor by feature and by intent?</strong> If not, the next optimisation is a guess.</li></ul>
+<h2 id="latency">Latency</h2>
+<ul class="list"><li><strong>Are TTFT and inter-token latency measured separately, with p50 and p95?</strong> They have different causes and different fixes; a single "latency" number cannot be optimised.</li><li><strong>Do you know your queue depth under peak load?</strong> In production the dominant term in TTFT is often waiting for capacity rather than compute.</li><li><strong>Is the p95 context length known, and does it explain the p95 latency?</strong> Long prompts cost prefill linearly. One feature with 40k-token inputs can set the tail for the whole product.</li><li><strong>Does any request make another request wait?</strong> Synchronous work inside an async path, or a long call holding a connection, turns one slow user into many.</li><li><strong>Are streaming and non-streaming paths measured the same way?</strong> They are different products with different tails; benchmark whichever the user actually experiences.</li><li><strong>Is there a timeout and a fallback on every model call?</strong> A hung provider call without a timeout is an outage with a long fuse.</li></ul>
+<h2 id="context">Context</h2>
+<ul class="list"><li><strong>Is the context window allocated in one place, with the output reserved first?</strong> If output is not subtracted before retrieval runs, the system will eventually truncate the thing it needed most.</li><li><strong>Is the token count measured with the model's own tokenizer?</strong> Character-based estimates are off by 20–30% on code and non-English text.</li><li><strong>Is there a defined drop order when the budget is exceeded?</strong> Degrading predictably beats failing randomly, and the order is a design decision, not a runtime accident.</li><li><strong>Does retrieval respect the budget it is given?</strong> A retriever returning <code>top_k=20</code> into a 6,000-token allocation is not a retrieval bug, it is a contract bug.</li><li><strong>Is the retrieval hit rate measured, or assumed?</strong> "It found something" is not the same as "the answer was in the context". Sample and label.</li><li><strong>Do you know how much of the prompt is fixed overhead?</strong> Tool schemas alone can be 30% of a prompt; if it has never been measured, it is larger than you think.</li></ul>
+<h2 id="state-and-recovery">State and recovery</h2>
+<ul class="list"><li><strong>What happens to an in-flight task if the process is killed?</strong> Restart from scratch is a valid answer for stateless calls and an unacceptable one for anything with side effects.</li><li><strong>Is every side-effecting call idempotent, or does it carry an idempotency key?</strong> At-least-once execution is the only guarantee you actually have; without a key, a retry is a duplicate charge.</li><li><strong>Can you reconstruct one conversation's full history of actions?</strong> This is the difference between a twenty-minute incident review and a two-day one.</li><li><strong>Is the conversation state the source of truth, or a projection of one?</strong> If the prompt is the state, you cannot replay, migrate or audit it.</li><li><strong>Do you cap fan-out, retries and total steps?</strong> An agent that can create work which triggers itself is a fork bomb with a budget.</li><li><strong>Is there a response when the budget runs out?</strong> The graceful version — "I could not complete this, here is what I did" — has to be built, not discovered.</li></ul>
+<h2 id="permissions-and-safety">Permissions and safety</h2>
+<ul class="list"><li><strong>Does the model-bearing process hold a credential broader than one tool?</strong> If yes, scope is a suggestion and an injection is a full compromise.</li><li><strong>Can the model see any credential at all?</strong> Tokens in prompts, tool results or error strings are one prompt-injection away from exfiltration.</li><li><strong>Is tool access deny-by-default, with an allowlist per agent?</strong> Capability should be enumerated, not inherited from the platform.</li><li><strong>When a tool call is denied, is that a handled state?</strong> A denial that throws crashes the loop; a denial the agent can report is a feature.</li><li><strong>Is untrusted content tagged and separated from instructions?</strong> Retrieved documents, emails and tool output are data; if they are indistinguishable from instructions, you have no boundary.</li><li><strong>Is there a human gate on irreversible actions?</strong> Money, deletions and outbound communication need a confirmation path, and it needs to be designed rather than prompted.</li></ul>
+<h2 id="model-and-release">Model and release</h2>
+<ul class="list"><li><strong>Is there an eval set built from real traffic, versioned with the prompts?</strong> Synthetic tasks test the model; production samples test the product.</li><li><strong>Does a release require a pass rate, a cost ceiling and a latency ceiling?</strong> Three numbers, written down, or every release is a negotiation.</li><li><strong>Is the eval set held back in part, so tuning cannot overfit it?</strong> A set used for tuning stops measuring quality.</li><li><strong>Is the judge's agreement with humans measured?</strong> An unvalidated judge produces confident noise, and it becomes a production dependency if you route on it.</li><li><strong>Can you name which model version each feature runs on, today?</strong> Model aliases move underneath you; "the default model" is not a version.</li><li><strong>Is there a documented path to roll back a model change in under an hour?</strong> If a rollback needs a code change and a deploy, it will not happen during an incident.</li></ul>
+    </div>
+    <div class="article-rail"><nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#how-to-use-it">How to use it</a><a class="toc-item toc-l2" href="#cost">Cost</a><a class="toc-item toc-l2" href="#latency">Latency</a><a class="toc-item toc-l2" href="#context">Context</a><a class="toc-item toc-l2" href="#state-and-recovery">State and recovery</a><a class="toc-item toc-l2" href="#permissions-and-safety">Permissions and safety</a><a class="toc-item toc-l2" href="#model-and-release">Model and release</a></nav><div class="rail-card"><p class="rail-label">Contact</p><p class="rail-text">hello@beyondtokens.si</p><a class="rail-link" href="mailto:hello@beyondtokens.si">Send a note →</a></div></div>
+  </div>
+</div>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Design patterns and field notes for the layer between the model and the product.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Index</p>
+      <a href="/patterns/">Patterns</a>
+      <a href="/checklist/">Design checklist</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written and built independently. No trackers.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

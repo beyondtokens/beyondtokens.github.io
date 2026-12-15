@@ -9,11 +9,13 @@ No framework, no node, no build service. One Python file generates `docs/`, whic
 ├── content/
 │   ├── site.json          name, url, nav, author, contact
 │   ├── home.md            the home page
-│   ├── inference.md       course hub copy
+│   ├── patterns.md        pattern catalogue hub copy
 │   ├── notes.md           field-notes hub copy
-│   ├── pages/             about, work-with-me
-│   ├── inference/         8 lessons (order: 0–7)
-│   └── notes/             field notes
+│   ├── inference.md       course hub copy
+│   ├── pages/             about, work-with-me, checklist
+│   ├── patterns/          6 design patterns (order: 1–6)
+│   ├── notes/             field notes
+│   └── inference/         8 lessons (order: 0–7)
 ├── templates/             base, article, hub, page
 ├── static/                css, fonts, favicon, og image
 └── docs/                  GENERATED — this is what Pages serves
@@ -82,8 +84,37 @@ Body text.
 
 
 
-## Notes on the design
+## Writing a new pattern
 
-Paper, ink, one signal colour, hairlines instead of shadows. Serif for voice (`Newsreader`), mono for anything measured (`Space Mono`). Both self-hosted, subset to latin, so there is no third-party font request. Dark mode follows the OS, and it is deliberately not neon.
+The catalogue is the core asset, so new entries go there first. `content/patterns/my-pattern.md`:
 
-The recurring device is the **token ruler**: a measured bar used for dividers and for figures. It is the one visual motif; everything else is typography and rules.
+```markdown
+---
+title: The claim, phrased the way an engineer would say it
+description: One sentence. Used as the meta description and the card body.
+slug: my-pattern
+order: 7
+kicker: Routing            # one word: Routing, Context, State, Permissions, Quality, Caching
+lede: The standfirst, two sentences.
+forces: cost per task, quality floor, tail latency
+updated: 2026-12-20
+tags: ...
+---
+
+## The problem
+## Forces          (a table: force → what it pushes you toward)
+## Shape
+## Numbers
+## Where it breaks
+## Decision rule
+```
+
+The fixed section order is the point: the **forces** section is what makes it a pattern rather than a tutorial. Keep it.
+
+## Design notes
+
+Graphite sheet (`#0B0D0F`), hairline rules, one signal amber (`#FFB224`), no rounded corners anywhere. `Archivo` for voice, `JetBrains Mono` for every number, label and table header — both self-hosted and subset to latin, so no third-party font request.
+
+The recurring device is the **spec plate** and the **rule-and-number** pairing: values sit in mono, right-aligned, joined to their label by dotted leaders, the way a datasheet does it. Prose headings auto-number via CSS counters, so nothing has to be renumbered by hand.
+
+Dark only, by choice. There is no theme toggle to maintain and no flash of the wrong theme.

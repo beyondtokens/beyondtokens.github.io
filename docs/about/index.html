@@ -3,42 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>About BeyondTokens — applied LLM systems, written down · BeyondTokens</title>
-<meta name="description" content="Why this site exists, what it covers, and the working assumptions behind it. Applied LLM systems — inference, agents, and the numbers that decide what they cost.">
+<title>About BeyondTokens — LLM system design · BeyondTokens</title>
+<meta name="description" content="Why this site exists, what it covers, and the working assumptions behind it. System design for LLM products — architecture, agents, and the numbers that decide what they cost.">
 <link rel="canonical" href="https://beyondtokens.si/about/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:site_name" content="BeyondTokens">
 <meta property="og:type" content="website">
-<meta property="og:title" content="About BeyondTokens — applied LLM systems, written down · BeyondTokens">
-<meta property="og:description" content="Why this site exists, what it covers, and the working assumptions behind it. Applied LLM systems — inference, agents, and the numbers that decide what they cost.">
+<meta property="og:title" content="About BeyondTokens — LLM system design · BeyondTokens">
+<meta property="og:description" content="Why this site exists, what it covers, and the working assumptions behind it. System design for LLM products — architecture, agents, and the numbers that decide what they cost.">
 <meta property="og:url" content="https://beyondtokens.si/about/">
 <meta property="og:image" content="https://beyondtokens.si/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@BeyondTokensLab">
-<meta name="twitter:title" content="About BeyondTokens — applied LLM systems, written down · BeyondTokens">
-<meta name="twitter:description" content="Why this site exists, what it covers, and the working assumptions behind it. Applied LLM systems — inference, agents, and the numbers that decide what they cost.">
+<meta name="twitter:title" content="About BeyondTokens — LLM system design · BeyondTokens">
+<meta name="twitter:description" content="Why this site exists, what it covers, and the working assumptions behind it. System design for LLM products — architecture, agents, and the numbers that decide what they cost.">
 <meta name="twitter:image" content="https://beyondtokens.si/assets/og.png">
-<meta name="theme-color" content="#F3F0E7">
+<meta name="theme-color" content="#0B0D0F">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
-<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jetbrains-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css">
 
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"About","item":"https://beyondtokens.si/about/"}]}]}</script>
 </head>
-<body class="page">
+<body class="page page-about">
 
 <a class="skip" href="#main">Skip to content</a>
+
+<div class="statusbar">
+  <div class="statusbar-inner">
+    <span><b>BeyondTokens</b> // systems design for llm products</span>
+    <span>rev 2026.12 <span class="sig">●</span> si</span>
+  </div>
+</div>
 
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="/" aria-label="BeyondTokens home">
-      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
-      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>si</sup></span>
     </a>
     <nav class="nav" aria-label="Primary">
-      <a href="/inference/">Course</a>
+      <a href="/patterns/">Patterns</a>
       <a href="/notes/">Notes</a>
+      <a href="/inference/">Course</a>
       <a href="/work-with-me/">Consulting</a>
       <a href="/about/" class="nav-hide is-current">About</a>
     </nav>
@@ -49,17 +59,17 @@
 <header class="page-head wrap">
   <p class="kicker">About</p>
   <h1 class="page-title">About</h1>
-  <p class="page-lede">BeyondTokens is a lab notebook for one narrow question: what actually happens when an LLM product runs, and why the numbers come out the way they do.</p>
+  <p class="page-lede">BeyondTokens is a working notebook for one narrow question: how do you design the system around a language model so that it survives contact with production?</p>
 </header>
 <div class="wrap page-body">
   <div class="page-grid">
     <div class="prose">
       <h2 id="the-name">The name</h2>
-<p>A token is the unit everything is priced in and almost nothing is explained in. Cost per token, tokens per second, context length, throughput — the language of the industry is tokens, but the interesting decisions live one layer down: why the token costs what it does, why the second token is fast and the first is slow, why your cache is full at 40 users.</p>
-<p>That layer is beyond the token. That is the whole thesis, and it is why every piece of work here starts with a measurement rather than an opinion.</p>
+<p>Everything in this industry is priced in tokens and explained in none of them. Cost per token, tokens per second, context length, throughput — the vocabulary is token-shaped, but the decisions that decide whether a product works live one layer up: what routes a request, what owns state, what happens when a step fails, who is allowed to act.</p>
+<p>That layer is <em>beyond</em> the token. And the domain suffix is not Slovenia — <code>.si</code> is for <strong>superintelligence</strong>, which is the thing everyone is supposedly building and almost nobody is designing for.</p>
 <h2 id="what-i-work-on">What I work on</h2>
-<p>Applied AI on LLMs, from the API down:</p>
-<ul class="list"><li><strong>Closed-model APIs</strong> — Anthropic, OpenAI, Google. Pricing structure, caching behaviour, rate limits, structured output, and the failure modes that do not appear in the docs.</li><li><strong>Serving stacks</strong> — vLLM, SGLang, and the open-weight models you run yourself. Prefill and decode, KV cache arithmetic, batching, parallelism.</li><li><strong>Agent systems</strong> — memory, identity, orchestration, and what happens when a step fails halfway.</li></ul>
+<p>System design for LLM products. Concretely:</p>
+<ul class="list"><li><strong>Architecture around the model</strong> — routing, context budgets, caching, state, failure handling, and the eval harness that keeps all of it honest.</li><li><strong>Agent systems</strong> — durable loops, memory, tool permissions, orchestration, and what happens when a step dies halfway.</li><li><strong>The closed-model APIs</strong> — Anthropic, OpenAI, Google. Pricing structure, caching behaviour, rate limits, structured output, and the failure modes that do not appear in the docs.</li><li><strong>The serving layer underneath</strong> — enough to reason about cost and latency: prefill and decode, KV cache, batching, when self-hosting makes sense. That is the <a href="/inference/">foundations course</a>, kept deliberately separate from the design work.</li></ul>
 <p>I do not work on image, video or audio generation models. That is a different set of constraints — diffusion sampling, latent spaces, different hardware profiles — and I would rather be honest about the boundary than write confidently past it.</p>
 <h2 id="what-i-believe-about-this-layer">What I believe about this layer</h2>
 <p><strong>Most LLM cost problems are context problems.</strong> Long prompts, undisciplined retrieval, and features that quietly grew from 400 to 3,000 output tokens. The serving optimisation is usually the second thing to fix, not the first.</p>
@@ -83,7 +93,7 @@
   <div class="footer-inner">
     <div class="footer-col">
       <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
-      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+      <p class="footer-note">Design patterns and field notes for the layer between the model and the product.</p>
     </div>
     <div class="footer-col">
       <p class="footer-label">Elsewhere</p>
@@ -92,16 +102,18 @@
       <a href="https://beyondtokens.si/rss.xml">RSS</a>
     </div>
     <div class="footer-col">
-      <p class="footer-label">Site</p>
-      <a href="/inference/">Inference course</a>
+      <p class="footer-label">Index</p>
+      <a href="/patterns/">Patterns</a>
+      <a href="/checklist/">Design checklist</a>
       <a href="/notes/">Field notes</a>
-      <a href="/work-with-me/">Work with me</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
       <a href="/about/">About</a>
     </div>
   </div>
   <div class="footer-base">
     <span>© 2026 BeyondTokens</span>
-    <span>Written, measured and published independently.</span>
+    <span>Written and built independently. No trackers.</span>
   </div>
 </footer>
 

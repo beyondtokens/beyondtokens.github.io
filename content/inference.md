@@ -1,8 +1,8 @@
 ---
 title: How LLM Inference Actually Works
 description: A free written course on the inference stack behind every LLM API — prefill and decode, KV cache arithmetic, GPU memory ceilings, continuous batching, vLLM vs SGLang, multi-GPU parallelism, and the cost per million tokens.
-lede: Most engineers learn the transformer from the training side, then meet inference as a billing line item. This course is the other half — what happens between your HTTP request and the streamed token, and why the numbers come out the way they do.
-kicker: Course · 8 lessons
+lede: The foundations section. If you design LLM systems, you can ship for a year without knowing any of this — and then one day the bill, the p95 or the capacity plan stops making sense. Eight lessons on the machinery underneath the API, written from the outside in.
+kicker: Foundations · 8 lessons
 ---
 
 Every LLM product eventually hits the same wall: the model is fine, but the thing serving it is slow, expensive, or falling over under load. The people who can reason about that wall get to make different decisions than the people who can't.

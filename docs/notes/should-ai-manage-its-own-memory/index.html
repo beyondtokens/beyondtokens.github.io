@@ -18,27 +18,37 @@
 <meta name="twitter:title" content="Should an AI manage its own memory? · BeyondTokens">
 <meta name="twitter:description" content="Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.">
 <meta name="twitter:image" content="https://i.ytimg.com/vi/TQvW3kWhtYo/maxresdefault.jpg">
-<meta name="theme-color" content="#F3F0E7">
+<meta name="theme-color" content="#0B0D0F">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
-<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jetbrains-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css">
 
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Should an AI manage its own memory?","description":"Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.","datePublished":"2026-11-27","dateModified":"2026-11-27","url":"https://beyondtokens.si/notes/should-ai-manage-its-own-memory/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":797,"keywords":"agent memory, context management, evals, autonomous agents","isPartOf":{"@type":"Course","name":"Field notes","url":"https://beyondtokens.si/notes/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Field notes","item":"https://beyondtokens.si/notes/"},{"@type":"ListItem","position":3,"name":"Should an AI manage its own memory?","item":"https://beyondtokens.si/notes/should-ai-manage-its-own-memory/"}]},{"@type":"VideoObject","name":"Should an AI manage its own memory?","description":"Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.","thumbnailUrl":["https://i.ytimg.com/vi/TQvW3kWhtYo/maxresdefault.jpg"],"uploadDate":"2026-11-27T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/TQvW3kWhtYo","url":"https://www.youtube.com/watch?v=TQvW3kWhtYo","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Should an AI manage its own memory?","description":"Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.","datePublished":"2026-11-27","dateModified":"2026-11-27","url":"https://beyondtokens.si/notes/should-ai-manage-its-own-memory/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":797,"keywords":"agent memory, context management, evals, autonomous agents","isPartOf":{"@type":"CollectionPage","name":"Field notes","url":"https://beyondtokens.si/notes/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Field notes","item":"https://beyondtokens.si/notes/"},{"@type":"ListItem","position":3,"name":"Should an AI manage its own memory?","item":"https://beyondtokens.si/notes/should-ai-manage-its-own-memory/"}]},{"@type":"VideoObject","name":"Should an AI manage its own memory?","description":"Letting the model decide what to remember is the most seductive idea in agent design and the hardest to evaluate. Here is the design space, and the part that scares me.","thumbnailUrl":["https://i.ytimg.com/vi/TQvW3kWhtYo/maxresdefault.jpg"],"uploadDate":"2026-11-27T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/TQvW3kWhtYo","url":"https://www.youtube.com/watch?v=TQvW3kWhtYo","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
 </head>
 <body class="article">
 
 <a class="skip" href="#main">Skip to content</a>
 
+<div class="statusbar">
+  <div class="statusbar-inner">
+    <span><b>BeyondTokens</b> // systems design for llm products</span>
+    <span>rev 2026.12 <span class="sig">●</span> si</span>
+  </div>
+</div>
+
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="/" aria-label="BeyondTokens home">
-      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
-      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>si</sup></span>
     </a>
     <nav class="nav" aria-label="Primary">
-      <a href="/inference/">Course</a>
+      <a href="/patterns/">Patterns</a>
       <a href="/notes/">Notes</a>
+      <a href="/inference/">Course</a>
       <a href="/work-with-me/">Consulting</a>
       <a href="/about/" class="nav-hide">About</a>
     </nav>
@@ -51,7 +61,7 @@
     <p class="kicker">Memory</p>
     <h1 class="article-title">Should an AI manage its own memory?</h1>
     <p class="article-lede">A model that decides what to keep sounds like compression. In practice it is an unsupervised write into a store you will be judged on later, and the failure is silent.</p>
-    <p class="article-meta">27 November 2026 · 15:12 · 797 words</p>
+    <p class="article-meta"><span>27 November 2026</span> <span>15:12</span> <span>797 words</span></p>
   </header>
 
   <div class="player" data-video="TQvW3kWhtYo" data-title="Should an AI manage its own memory?">
@@ -98,8 +108,13 @@
         <a class="rail-link" href="/notes/">Field notes</a>
       </div>
       <div class="rail-card">
+        <p class="rail-label">Checklist</p>
+        <p class="rail-text">36 questions to run against an LLM feature before it ships.</p>
+        <a class="rail-link" href="/checklist/">Open it →</a>
+      </div>
+      <div class="rail-card">
         <p class="rail-label">Work with me</p>
-        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <p class="rail-text">I review LLM architectures and agent systems for teams shipping on closed-model APIs.</p>
         <a class="rail-link" href="/work-with-me/">What that looks like →</a>
       </div>
     </div>
@@ -112,7 +127,7 @@
   <div class="footer-inner">
     <div class="footer-col">
       <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
-      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+      <p class="footer-note">Design patterns and field notes for the layer between the model and the product.</p>
     </div>
     <div class="footer-col">
       <p class="footer-label">Elsewhere</p>
@@ -121,16 +136,18 @@
       <a href="https://beyondtokens.si/rss.xml">RSS</a>
     </div>
     <div class="footer-col">
-      <p class="footer-label">Site</p>
-      <a href="/inference/">Inference course</a>
+      <p class="footer-label">Index</p>
+      <a href="/patterns/">Patterns</a>
+      <a href="/checklist/">Design checklist</a>
       <a href="/notes/">Field notes</a>
-      <a href="/work-with-me/">Work with me</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
       <a href="/about/">About</a>
     </div>
   </div>
   <div class="footer-base">
     <span>© 2026 BeyondTokens</span>
-    <span>Written, measured and published independently.</span>
+    <span>Written and built independently. No trackers.</span>
   </div>
 </footer>
 

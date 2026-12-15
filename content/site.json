@@ -2,12 +2,12 @@
   "name": "BeyondTokens",
   "domain": "beyondtokens.si",
   "url": "https://beyondtokens.si",
-  "title": "BeyondTokens — LLM systems, measured",
-  "description": "Long-form teardowns of how large language models actually run: inference stacks, agent runtimes, and the numbers that decide what you pay. Written by Anukriti Ranjan.",
-  "tagline": "Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.",
+  "title": "BeyondTokens — system design for LLM products",
+  "description": "Design patterns, review checklists and field notes for engineers building LLM systems: routing, context budgets, durable agent loops, tool permissions and evals. Written by Anukriti Ranjan.",
+  "tagline": "Design patterns and field notes for the layer between the model and the product.",
   "author": {
     "name": "Anukriti Ranjan",
-    "role": "Applied AI systems · LLM inference and agents"
+    "role": "Applied AI systems · LLM architecture"
   },
   "youtube": {
     "url": "https://www.youtube.com/@BeyondTokensLab",
@@ -21,8 +21,9 @@
     "email": "hello@beyondtokens.si"
   },
   "nav": [
-    { "label": "Course", "href": "/inference/" },
+    { "label": "Patterns", "href": "/patterns/" },
     { "label": "Notes", "href": "/notes/" },
+    { "label": "Course", "href": "/inference/" },
     { "label": "Consulting", "href": "/work-with-me/" },
     { "label": "About", "href": "/about/", "cls": "nav-hide" }
   ]

@@ -5,23 +5,23 @@ title: BeyondTokens
 <section class="bench">
   <div class="bench-inner">
     <div class="bench-main">
-      <p class="kicker">Applied LLM systems · inference &amp; agents</p>
-      <h1>The layer <em>under</em> the model.</h1>
-      <p class="bench-lede">Every LLM product is a thin application on top of two things nobody documents well: the inference stack that serves the tokens, and the agent runtime that decides what to do with them. That layer sets your latency, sets your bill, and causes most of your weird bugs. I read it, measure it, and write the manual that should have shipped with it.</p>
+      <p class="kicker">System design · LLM products</p>
+      <h1>Your prompt is not the <em>architecture</em>.</h1>
+      <p class="bench-lede">Anyone can get a demo out of a model. The design work is everything around it: what routes a request, what owns state, what happens when step four of nine fails, and what the expensive path costs when 5% of traffic takes it. This is a catalogue of those decisions — the ones that survive a model swap.</p>
       <div class="bench-actions">
-        <a class="btn" href="/inference/">Start the inference course</a>
-        <a class="btn btn-ghost" href="/notes/">Read the field notes</a>
+        <a class="btn" href="/patterns/">Read the patterns</a>
+        <a class="btn btn-ghost" href="/checklist/">The 36-check review</a>
       </div>
     </div>
-    <aside class="plate" aria-label="Course status">
-      <div class="plate-head"><span>Series 01</span><span>Open</span></div>
-      <p class="plate-title">How LLM inference actually works</p>
+    <aside class="plate" aria-label="Site contents">
+      <div class="plate-head"><span>Catalogue</span><span>live</span></div>
+      <p class="plate-title">System design for LLM products</p>
       <dl style="margin:0">
-        <div class="plate-row"><dt>Lessons</dt><dd>{{COURSE_COUNT}}</dd></div>
-        <div class="plate-row"><dt>Runtime</dt><dd>{{COURSE_MINUTES}} min</dd></div>
-        <div class="plate-row"><dt>Format</dt><dd>written + video</dd></div>
+        <div class="plate-row"><dt>Patterns</dt><dd>{{PATTERN_COUNT}}</dd></div>
+        <div class="plate-row"><dt>Review checks</dt><dd>36</dd></div>
+        <div class="plate-row"><dt>Field notes</dt><dd>{{NOTE_COUNT}}</dd></div>
+        <div class="plate-row"><dt>Course</dt><dd>{{COURSE_COUNT}} lessons</dd></div>
         <div class="plate-row"><dt>Access</dt><dd class="sig">free, no signup</dd></div>
-        <div class="plate-row"><dt>Field notes</dt><dd>{{NOTE_COUNT}} entries</dd></div>
       </dl>
     </aside>
   </div>
@@ -30,26 +30,32 @@ title: BeyondTokens
 <section class="section">
   <div class="section-inner">
     <div class="section-head">
-      <p class="section-num">§01</p>
+      <p class="section-num">01</p>
       <div>
-        <h2 class="section-title">Two things, both about the same layer</h2>
-        <p class="section-sub">Everything here is one of these. There is no news roundup, no tool directory, no "top 10 prompts".</p>
+        <h2 class="section-title">Six patterns that decide whether it survives production</h2>
+        <p class="section-sub">Each entry is: problem, forces, shape, numbers, where it breaks, and the rule for choosing. No tutorials — the forces are the part that transfers.</p>
       </div>
     </div>
     <div class="tracks">
-      <div class="track">
-        <p class="track-label">Track A · Evergreen</p>
-        <h3>How LLM inference actually works</h3>
-        <p>A written course on what happens between your HTTP request and the first streamed token: prefill, decode, the KV cache, GPU memory ceilings, batching, and the arithmetic that turns a GPU-hour into a price per million tokens.</p>
-        <p class="track-meta">{{COURSE_COUNT}} lessons · {{COURSE_MINUTES}} min · written version of every lesson</p>
-        <a class="track-link" href="/inference/">Open the course</a>
+      {{PATTERNS}}
+    </div>
+    <p style="margin-top:20px"><a class="rail-link" href="/patterns/">The full catalogue →</a></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-inner">
+    <div class="band">
+      <div>
+        <p class="kicker">Free · no email</p>
+        <p class="band-lead">36 questions to run against an LLM feature before it ships.</p>
+        <p style="margin-bottom:22px">Cost, latency, context, state, permissions, release. Each one is a question with the reason attached, so it can be argued with rather than ticked. Written for the engineer who has to answer them, not for a review committee.</p>
+        <a class="btn" href="/checklist/">Open the checklist</a>
       </div>
-      <div class="track">
-        <p class="track-label">Track B · Current</p>
-        <h3>Field notes on agent systems</h3>
-        <p>Teardowns of new agent infrastructure — memory, identity, orchestration, always-on runtimes — written as engineering notes rather than summaries: what problem it solves, what it costs, and where it will break in your stack.</p>
-        <p class="track-meta">Updated most weeks · {{NOTE_COUNT}} entries so far</p>
-        <a class="track-link" href="/notes/">Read the notes</a>
+      <div class="band-side">
+        <p>What it catches</p>
+        <p>Shared credentials across agents. Retry rates missing from the cost model. Prompts that grow until they truncate. Tasks that lose work on a deploy. Releases decided by vibe.</p>
+        <p>Each section takes about ten minutes. Run it alone first, then with whoever owns the system.</p>
       </div>
     </div>
   </div>
@@ -58,42 +64,42 @@ title: BeyondTokens
 <section class="section">
   <div class="section-inner">
     <div class="section-head">
-      <p class="section-num">§02</p>
+      <p class="section-num">02</p>
       <div>
-        <h2 class="section-title">Latest field notes</h2>
-        <p class="section-sub">Each note has a video walkthrough attached. The writing is here because text is searchable and skimmable; the video is for the parts that need a diagram moving.</p>
+        <h2 class="section-title">Field notes</h2>
+        <p class="section-sub">Teardowns of specific systems — memory, identity, orchestration, always-on runtimes. Written as engineering notes: what problem it solves, what it costs, where it breaks. Each one has a video walkthrough attached.</p>
       </div>
     </div>
     <div class="rows">
       {{NOTES}}
     </div>
-    <p style="margin-top:22px"><a class="rail-link" href="/notes/">All field notes →</a></p>
+    <p style="margin-top:20px"><a class="rail-link" href="/notes/">All field notes →</a></p>
   </div>
 </section>
 
 <section class="section">
   <div class="section-inner">
     <div class="section-head">
-      <p class="section-num">§03</p>
+      <p class="section-num">03</p>
       <div>
-        <h2 class="section-title">Who this is for — and the work I take</h2>
-        <p class="section-sub">The writing is free and always will be. If you need someone to look at your specific stack, that is a different, paid thing.</p>
+        <h2 class="section-title">When you need a second pair of eyes</h2>
+        <p class="section-sub">The writing is free and stays free. If you want someone to look at your specific system, that is a different, paid thing.</p>
       </div>
     </div>
     <div class="band">
       <div>
-        <p class="band-lead">You are paying too much per token, or your p95 is embarrassing, or your agent forgets things it shouldn't.</p>
+        <p class="band-lead">You are paying too much per task, or your p95 is embarrassing, or the agent forgets things it shouldn't.</p>
         <ul>
-          <li><span>01</span><span><strong>Inference cost and latency audit.</strong> We map your request path, measure TTFT and inter-token latency against your SLO, and find the four decisions that actually move the bill: model tier, context discipline, caching, and routing.</span></li>
-          <li><span>02</span><span><strong>Agent architecture review.</strong> Memory, tool permissions, state, retries and failure handling. Reviewed against how these systems fail in production, not against a demo.</span></li>
-          <li><span>03</span><span><strong>Build sprints.</strong> Small, fixed-scope work: an eval harness, a router, a retrieval rewrite, an agent that survives restarts. One to three weeks, one engineer, no staff augmentation.</span></li>
+          <li><span>01</span><span><strong>Architecture review.</strong> The six sections of the checklist, applied to your system by someone who has read the code and the traces. Findings arrive as a written report with numbers.</span></li>
+          <li><span>02</span><span><strong>Cost and latency audit.</strong> Request-path instrumentation, cost per successful task, and the four decisions that actually move the bill: routing, context discipline, caching, evals.</span></li>
+          <li><span>03</span><span><strong>Build sprint.</strong> One deliverable, fixed scope, one to three weeks: an eval harness, a router, a durable agent loop, a retrieval rewrite.</span></li>
         </ul>
         <a class="btn" href="/work-with-me/">How the engagement works</a>
       </div>
       <div class="band-side">
         <p>Working style</p>
-        <p>I work on closed-model APIs — Anthropic, OpenAI, Google, and the open-weight models you serve yourself. I build the small measurement harness before I recommend anything, because most LLM cost and quality arguments are settled by one afternoon of logging.</p>
-        <p>No decks. Findings arrive as a written report with numbers, and a call to walk through it.</p>
+        <p>I work on closed-model APIs — Anthropic, OpenAI, Google — and on the open-weight models you serve yourself. I build the small measurement harness before recommending anything, because most LLM architecture arguments are settled by one afternoon of logging.</p>
+        <p>No decks. A written document, numbers, and a call to argue with it.</p>
       </div>
     </div>
   </div>
@@ -104,15 +110,15 @@ title: BeyondTokens
     <div class="band">
       <div>
         <p class="kicker">About</p>
-        <h2 style="font-size:1.5rem">I'm Anukriti. I read API docs and GPU spec sheets for fun, which is a strange thing to admit in public.</h2>
-        <p>My background is applied AI on LLMs: the closed-model APIs, the serving stacks underneath them, and the systems thinking that keeps a product standing when the model changes underneath it. I don't work on image or video generation models — everything here is text, tokens and the machinery around them.</p>
-        <p><a href="/about/">More about the work and why it's called BeyondTokens</a></p>
+        <h2 style="font-size:1.35rem;letter-spacing:-.02em;margin:0 0 14px;max-width:30ch">I design these systems for a living, and write down the parts that generalise.</h2>
+        <p>Applied AI on LLMs: the architecture around the model, the closed APIs underneath it, and the systems thinking that keeps a product standing when the model changes. I don't work on image or video models — everything here is text, tools and orchestration.</p>
+        <p><a href="/about/">More about the work and the name →</a></p>
       </div>
       <div class="band-side">
         <p>Elsewhere</p>
-        <p>The same material as video: <a href="https://www.youtube.com/@BeyondTokensLab" rel="noopener">@BeyondTokensLab</a> on YouTube.</p>
-        <p>Short notes and arguments in progress on <a href="https://x.com/BeyondTokensLab" rel="noopener">X</a>.</p>
-        <p>The whole site is on <a href="/rss.xml">RSS</a>.</p>
+        <p>Video: <a href="https://www.youtube.com/@BeyondTokensLab" rel="noopener">@BeyondTokensLab</a> on YouTube.</p>
+        <p>Short arguments in progress on <a href="https://x.com/BeyondTokensLab" rel="noopener">X</a>.</p>
+        <p>Everything on <a href="/rss.xml">RSS</a>.</p>
       </div>
     </div>
   </div>

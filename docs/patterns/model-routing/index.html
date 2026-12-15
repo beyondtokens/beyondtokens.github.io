@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model routing — pay for the cheap path, escalate on evidence · BeyondTokens</title>
+<meta name="description" content="How to route LLM requests across model tiers without shipping silent quality drift. Includes the confidence problem, the judge problem, and the cost maths that decides if a cascade is worth building.">
+<link rel="canonical" href="https://beyondtokens.si/patterns/model-routing/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Model routing — pay for the cheap path, escalate on evidence · BeyondTokens">
+<meta property="og:description" content="How to route LLM requests across model tiers without shipping silent quality drift. Includes the confidence problem, the judge problem, and the cost maths that decides if a cascade is worth building.">
+<meta property="og:url" content="https://beyondtokens.si/patterns/model-routing/">
+<meta property="og:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="Model routing — pay for the cheap path, escalate on evidence · BeyondTokens">
+<meta name="twitter:description" content="How to route LLM requests across model tiers without shipping silent quality drift. Includes the confidence problem, the judge problem, and the cost maths that decides if a cascade is worth building.">
+<meta name="twitter:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="theme-color" content="#0B0D0F">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jetbrains-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Model routing — pay for the cheap path, escalate on evidence","description":"How to route LLM requests across model tiers without shipping silent quality drift. Includes the confidence problem, the judge problem, and the cost maths that decides if a cascade is worth building.","datePublished":"","dateModified":"2026-12-13","url":"https://beyondtokens.si/patterns/model-routing/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":755,"keywords":"model routing, cascade, cost, llm architecture","isPartOf":{"@type":"CollectionPage","name":"Pattern catalogue","url":"https://beyondtokens.si/patterns/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Pattern catalogue","item":"https://beyondtokens.si/patterns/"},{"@type":"ListItem","position":3,"name":"Model routing — pay for the cheap path, escalate on evidence","item":"https://beyondtokens.si/patterns/model-routing/"}]}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="statusbar">
+  <div class="statusbar-inner">
+    <span><b>BeyondTokens</b> // systems design for llm products</span>
+    <span>rev 2026.12 <span class="sig">●</span> si</span>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>si</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/patterns/">Patterns</a>
+      <a href="/notes/">Notes</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Routing</p>
+    <h1 class="article-title">Model routing — pay for the cheap path, escalate on evidence</h1>
+    <p class="article-lede">A router is the highest-leverage cost decision in most LLM products, and the easiest place to hide a quality regression for six weeks. The pattern is not "use a small model first" — it is "escalate on evidence you can measure".</p>
+    <p class="article-meta"><span>P01</span> <span>755 words</span> <span>updated 13 December 2026</span></p>
+  </header>
+
+  
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="the-problem">The problem</h2>
+<p>Every request arrives at the same endpoint, gets the same model, and pays the frontier price — including the 60–70% of requests that a cheap model would have handled correctly. You notice this on the invoice and not in the product, which is exactly why it goes unfixed: nothing is broken, it is just expensive.</p>
+<p>The naive fix is to swap the whole endpoint to a cheaper model. That works until it does not, and when it fails it fails in the middle of the quality distribution: the hard 15% of requests get subtly worse answers, nobody has a metric for it, and you find out from a customer.</p>
+<h2 id="forces">Forces</h2>
+<div class="table-wrap"><table><thead><tr><th>Force</th><th>What it pushes you toward</th></tr></thead><tbody><tr><td>Cost per task</td><td>route everything cheap, escalate rarely</td></tr><tr><td>Quality floor</td><td>one model everywhere, no routing at all</td></tr><tr><td>Tail latency</td><td>never make a fast request wait for a slow model</td></tr><tr><td>Eval coverage</td><td>only route on signals you can actually verify</td></tr><tr><td>Operational complexity</td><td>one endpoint, one config, one on-call page</td></tr></tbody></table></div>
+<p>The tension that matters: <strong>the confidence signal is the whole system, and it is the part nobody builds.</strong> Routing logic takes an afternoon. A trustworthy escalate/accept decision takes an eval set.</p>
+<h2 id="shape">Shape</h2>
+<pre class="code" data-lang="text"><code>request
+  ├─ classify (cheap: rules → small model → nothing)
+  ├─ if confidently easy  → small model  ──┐
+  ├─ if confidently hard  → large model    │
+  └─ if unsure           → large model     │
+                                           ▼
+                                    check the output
+                                      ├─ accept → return
+                                      └─ reject → escalate, log</code></pre>
+<p>Three distinct routing strategies, often confused:</p>
+<ol class="list"><li><strong>Static routing by feature.</strong> Summarise with the cheap model, draft customer replies with the expensive one. Zero new machinery, captures most of the saving, no quality risk beyond what you chose. Start here.</li><li><strong>Classifier routing.</strong> A small model or a rules layer labels the request and picks a tier. The classifier needs its own accuracy target, and it becomes a second system to maintain.</li><li><strong>Cascade with verification.</strong> Cheap model answers, a cheap judge scores the answer, low scores re-run on the expensive model. Highest ceiling, highest complexity, and the judge is now a production dependency.</li></ol>
+<p>The pattern that works in practice is <strong>1 plus 3</strong>, never 2 alone: static splits for the obvious cases, cascade only where an automated check exists.</p>
+<h2 id="numbers">Numbers</h2>
+<p>Routing only pays if the cheap path is genuinely cheap <em>per successful task</em>, not per call. A worked comparison for 10,000 requests:</p>
+<div class="table-wrap"><table><thead><tr><th>Strategy</th><th>Calls</th><th>Unit cost</th><th>Total</th><th>Bad answers</th></tr></thead><tbody><tr><td>Frontier only</td><td>10,000</td><td>€0.012</td><td>€120</td><td>2%</td></tr><tr><td>Cheap only</td><td>10,000</td><td>€0.0016</td><td>€16</td><td>11%</td></tr><tr><td>Static split 70/30</td><td>10,000</td><td>€0.0049</td><td>€49</td><td>4.5%</td></tr><tr><td>Cascade + judge</td><td>12,600</td><td>€0.0058</td><td>€73</td><td>2.3%</td></tr></tbody></table></div>
+<p>Two things to notice. The cascade costs <em>more calls</em> than the static split and saves less than you would guess, because every escalated request pays twice plus the judge. And the cheap-only column is the one that looks best on the invoice and worst in the product.</p>
+<p>The formula to hold onto:</p>
+<pre class="code" data-lang="text"><code>cost per successful task
+  = (calls per task × price per call) / success rate</code></pre>
+<p>A model that is 3× cheaper and 10% less accurate is not cheaper. This is why routing decisions belong in the eval harness, not in a spreadsheet of token prices.</p>
+<h2 id="where-it-breaks">Where it breaks</h2>
+<ul class="list"><li><strong>The judge is a model, and it is wrong sometimes.</strong> Your cascade's quality ceiling is the judge's accuracy. If the judge accepts a bad answer, escalation never fires and you have shipped the cheap-only column with extra steps.</li><li><strong>Silent distribution shift.</strong> Traffic changes, the cheap model's failure mode changes, and the escalation rate creeps from 12% to 40%. Nobody alerts on escalation rate, so nobody sees the cost spike coming.</li><li><strong>Latency stacking.</strong> An escalated request pays classifier + cheap attempt + judge + expensive attempt, serially. The p99 for exactly the requests users care about becomes the worst number in your system.</li><li><strong>Two model behaviours, one product voice.</strong> Different models have different formats, refusals and quirks. Users notice inconsistency long before they notice quality.</li><li><strong>Cache invalidation across tiers.</strong> A prompt cache keyed on the prefix works within one model, not across them. Routing and caching interact badly unless designed together.</li></ul>
+<h2 id="decision-rule">Decision rule</h2>
+<p><strong>Adopt static routing by feature on day one.</strong> Build a cascade only when you have an eval set of at least 50 real tasks with a measurable pass criterion, and when the escalated fraction is stable enough to monitor.</p>
+<aside class="note"><p class="note-label">The one metric to add with the router</p><p>Log <code>escalation_rate</code> and <code>judge_reject_rate</code> per feature, and alert on both. They are the earliest signal that a routing change is quietly trading quality for a smaller invoice.</p></aside>
+      <nav class="pager" aria-label="More in this series">
+        
+        <a class="pager-link pager-next" href="/patterns/context-budget/"><span class="pager-label">Next</span><span class="pager-title">Budget the context window before the model eats it</span></a>
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#the-problem">The problem</a><a class="toc-item toc-l2" href="#forces">Forces</a><a class="toc-item toc-l2" href="#shape">Shape</a><a class="toc-item toc-l2" href="#numbers">Numbers</a><a class="toc-item toc-l2" href="#where-it-breaks">Where it breaks</a><a class="toc-item toc-l2" href="#decision-rule">Decision rule</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/patterns/">Pattern catalogue</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Checklist</p>
+        <p class="rail-text">36 questions to run against an LLM feature before it ships.</p>
+        <a class="rail-link" href="/checklist/">Open it →</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review LLM architectures and agent systems for teams shipping on closed-model APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Design patterns and field notes for the layer between the model and the product.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Index</p>
+      <a href="/patterns/">Patterns</a>
+      <a href="/checklist/">Design checklist</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written and built independently. No trackers.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,14 @@
 # BeyondTokens
 
-> Long-form teardowns of how large language models actually run: inference stacks, agent runtimes, and the numbers that decide what you pay. Written by Anukriti Ranjan.
+> Design patterns, review checklists and field notes for engineers building LLM systems: routing, context budgets, durable agent loops, tool permissions and evals. Written by Anukriti Ranjan.
+
+## Patterns
+- [Model routing — pay for the cheap path, escalate on evidence](https://beyondtokens.si/patterns/model-routing/): How to route LLM requests across model tiers without shipping silent quality drift. Includes the confidence problem, the judge problem, and the cost maths that decides if a cascade is worth building.
+- [Budget the context window before the model eats it](https://beyondtokens.si/patterns/context-budget/): An explicit token allocation for system prompt, tools, retrieval, history and output — with the drop order, the failure modes, and the arithmetic that shows why unbounded retrieval quietly doubles your bill.
+- [Durable agent loops — make every step resumable](https://beyondtokens.si/patterns/durable-agent-loop/): Why a while-loop agent loses work, double-charges tools and cannot be replayed — and the journal, lease and idempotency-key design that fixes it without adopting a workflow platform.
+- [Give every tool call its own credential](https://beyondtokens.si/patterns/least-privilege-tools/): Why one API key for a whole agent fleet is an audit problem and a blast-radius problem — and how to scope, shorten and attribute tool permissions without building an identity provider.
+- [Ship an eval harness before the next model upgrade](https://beyondtokens.si/patterns/eval-harness/): A minimal evaluation setup built from production traces — 50 labelled tasks, a pass criterion, a cost column — and how it turns model changes from an argument into a measurement.
+- [Three caches, and when each one pays for itself](https://beyondtokens.si/patterns/cache-hierarchy/): Prompt caching, exact-match result caching and semantic caching are different systems with different failure modes. Here is the key design, the hit-rate maths, and the one cache that will silently serve the wrong answer.
 
 ## Course
 - [How LLM inference actually works](https://beyondtokens.si/inference/how-llm-inference-actually-works/): The full path from HTTP request to streamed token — tokenization, prefill, decode, the KV cache, and the two different bottlenecks that set your latency and your bill.

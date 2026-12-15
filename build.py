@@ -413,6 +413,7 @@ def load_dir(sub: str, kind: str) -> list[dict]:
 SERIES = load_dir("inference", "course")
 NOTES = load_dir("notes", "note")
 PAGES = load_dir("pages", "page")
+PATTERNS = load_dir("patterns", "pattern")
 
 
 # --------------------------------------------------------------------------
@@ -457,7 +458,7 @@ def build_home() -> None:
     meta, body = parse_front((CONTENT / "home.md").read_text(encoding="utf-8"))
     rendered = render_md(body)
     course = SERIES
-    notes = NOTES[:4]
+    notes = sorted(NOTES, key=lambda x: x.get("date", ""), reverse=True)[:4]
     total_min = sum(int(i.get("duration_min", 0)) for i in course)
 
     note_rows = "".join(
@@ -468,21 +469,22 @@ def build_home() -> None:
         f"</a>"
         for n in notes
     )
-    module_rows = "".join(
-        f'<a class="row" href="/inference/{m["slug"]}/">'
-        f'<span class="row-date">{m["order"]:02d}</span>'
-        f'<span class="row-title">{inline(m["title"])}</span>'
-        f'<span class="row-tag">{m.get("duration","")}</span>'
-        f"</a>"
-        for m in course
+    pattern_cards = "".join(
+        f'<div class="track">'
+        f'<p class="track-num">{p["order"]:02d} / {p.get("kicker","")}</p>'
+        f'<h3><a href="/patterns/{p["slug"]}/">{inline(p["title"])}</a></h3>'
+        f'<p>{inline(p.get("description",""))}</p>'
+        f'</div>'
+        for p in PATTERNS
     )
 
-    content = fill(rendered["html"], {}) if False else rendered["html"]
-    content = content.replace("{{MODULES}}", module_rows)
+    content = rendered["html"]
+    content = content.replace("{{PATTERNS}}", pattern_cards)
     content = content.replace("{{NOTES}}", note_rows)
     content = content.replace("{{COURSE_COUNT}}", str(len(course)))
     content = content.replace("{{COURSE_MINUTES}}", str(total_min))
     content = content.replace("{{NOTE_COUNT}}", str(len(NOTES)))
+    content = content.replace("{{PATTERN_COUNT}}", str(len(PATTERNS)))
 
     jsonld = [
         {
@@ -491,7 +493,7 @@ def build_home() -> None:
             "name": SITE["author"]["name"],
             "url": SITE["url"],
             "jobTitle": SITE["author"]["role"],
-            "knowsAbout": ["LLM inference", "AI agents", "GPU systems", "API design"],
+            "knowsAbout": ["LLM system design", "AI agents", "LLM inference", "API design", "evaluation"],
             "sameAs": [SITE["youtube"]["url"], SITE["x"]["url"]],
         },
         {
@@ -511,6 +513,57 @@ def build_home() -> None:
         body=content,
         jsonld=jsonld,
         body_class="home",
+    ))
+
+
+def build_patterns_hub() -> None:
+    meta, body = parse_front((CONTENT / "patterns.md").read_text(encoding="utf-8"))
+    rendered = render_md(body)
+    notes = sorted(PATTERNS, key=lambda x: x["order"])
+
+    cards = "".join(
+        f'<a class="note-card" href="/patterns/{p["slug"]}/">'
+        f'<span class="note-card-date">P{p["order"]:02d} / {p.get("kicker","")}</span>'
+        f'<span class="note-card-title">{inline(p["title"])}</span>'
+        f'<span class="note-card-desc">{inline(p.get("description",""))}</span>'
+        f'<span class="note-card-tags">{" · ".join(t.strip() for t in p.get("forces","").split(","))}</span>'
+        f"</a>"
+        for p in notes
+    )
+
+    body_html = rendered["html"].replace("{{PATTERNS}}", cards)
+    jsonld = [
+        {
+            "@type": "CollectionPage",
+            "name": meta["title"],
+            "description": meta["description"],
+            "url": SITE["url"] + "/patterns/",
+            "hasPart": [
+                {
+                    "@type": "TechArticle",
+                    "name": p["title"],
+                    "url": SITE["url"] + f"/patterns/{p['slug']}/",
+                }
+                for p in notes
+            ],
+        },
+        breadcrumb([("Home", "/"), ("Patterns", "/patterns/")]),
+    ]
+
+    write_page(OUT / "patterns" / "index.html", shell(
+        title=meta["title"] + " · " + SITE["name"],
+        description=meta["description"],
+        canonical="/patterns/",
+        body=fill(HUB, {
+            "KICKER": f"Pattern catalogue · {len(notes)} entries",
+            "H1": inline(meta["title"]),
+            "LEDE": inline(meta.get("lede", "")),
+            "META": "Problem · forces · shape · failure modes · decision rule",
+            "BODY": body_html,
+            "TOC": "",
+        }),
+        jsonld=jsonld,
+        body_class="hub",
     ))
 
 
@@ -629,7 +682,10 @@ def build_article(item: dict, siblings: list[dict], hub_path: str, hub_title: st
     if item.get("duration"):
         meta_bits.append(item["duration"])
     meta_bits.append(f"{item['wordcount']} words")
-    meta_line = " · ".join(b for b in meta_bits if b)
+    if item["kind"] == "pattern":
+        meta_bits = [f"P{item['order']:02d}", f"{item['wordcount']} words",
+                     f"updated {pretty_date(item.get('updated', ''))}"]
+    meta_line = " ".join(f"<span>{b}</span>" for b in meta_bits if b)
 
     page = fill(ARTICLE, {
         "KICKER": item.get("kicker", ""),
@@ -648,7 +704,7 @@ def build_article(item: dict, siblings: list[dict], hub_path: str, hub_title: st
     crumbs = [("Home", "/"), (hub_title, hub_path), (item["title"], f"{hub_path}{item['slug']}/")]
     jsonld = [
         {
-            "@type": "Article" if item["kind"] == "note" else "LearningResource",
+            "@type": "TechArticle" if item["kind"] == "pattern" else ("Article" if item["kind"] == "note" else "LearningResource"),
             "headline": item["title"],
             "description": item.get("description", ""),
             "datePublished": item.get("date", ""),
@@ -658,7 +714,8 @@ def build_article(item: dict, siblings: list[dict], hub_path: str, hub_title: st
             "publisher": {"@type": "Organization", "name": SITE["name"]},
             "wordCount": item["wordcount"],
             "keywords": item.get("tags", ""),
-            "isPartOf": {"@type": "Course", "name": hub_title, "url": SITE["url"] + hub_path},
+            "isPartOf": {"@type": "Course" if item["kind"] == "course" else "CollectionPage",
+                         "name": hub_title, "url": SITE["url"] + hub_path},
         },
         breadcrumb(crumbs),
     ]
@@ -710,20 +767,23 @@ def build_plain_page(page: dict) -> None:
             "GRID_CLASS": "" if rail else " no-rail",
         }),
         jsonld=jsonld,
-        body_class="page",
+        body_class=f"page page-{page['slug']}",
     ))
 
 
 def build_sitemap() -> None:
     urls = [("/", dt.date.today().isoformat(), "1.0")]
-    urls.append(("/inference/", dt.date.today().isoformat(), "0.9"))
+    urls.append(("/patterns/", dt.date.today().isoformat(), "0.9"))
+    urls.append(("/inference/", dt.date.today().isoformat(), "0.7"))
     urls.append(("/notes/", dt.date.today().isoformat(), "0.8"))
     for p in PAGES:
         urls.append((f"/{p['slug']}/", p.get("updated", dt.date.today().isoformat()), "0.6"))
+    for p in PATTERNS:
+        urls.append((f"/patterns/{p['slug']}/", p.get("updated", dt.date.today().isoformat()), "0.9"))
     for m in SERIES:
-        urls.append((f"/inference/{m['slug']}/", m.get("updated", m.get("date")), "0.8"))
+        urls.append((f"/inference/{m['slug']}/", m.get("updated", m.get("date")), "0.7"))
     for n in NOTES:
-        urls.append((f"/notes/{n['slug']}/", n.get("updated", n.get("date")), "0.7"))
+        urls.append((f"/notes/{n['slug']}/", n.get("updated", n.get("date")), "0.8"))
 
     parts = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -747,6 +807,9 @@ def build_sitemap() -> None:
         "",
         f"> {SITE['description']}",
         "",
+        "## Patterns",
+        *[f"- [{p['title']}]({SITE['url']}/patterns/{p['slug']}/): {p.get('description','')}" for p in PATTERNS],
+        "",
         "## Course",
         *[f"- [{m['title']}]({SITE['url']}/inference/{m['slug']}/): {m.get('description','')}" for m in SERIES],
         "",
@@ -759,10 +822,15 @@ def build_sitemap() -> None:
 
 
 def build_rss() -> None:
-    items = sorted([*NOTES, *SERIES], key=lambda x: x.get("date", ""), reverse=True)[:25]
+    items = sorted([*NOTES, *SERIES, *PATTERNS], key=lambda x: x.get("date", ""), reverse=True)[:25]
     entries = []
     for it in items:
-        path = f"/notes/{it['slug']}/" if it["kind"] == "note" else f"/inference/{it['slug']}/"
+        if it["kind"] == "note":
+            path = f"/notes/{it['slug']}/"
+        elif it["kind"] == "pattern":
+            path = f"/patterns/{it['slug']}/"
+        else:
+            path = f"/inference/{it['slug']}/"
         entries.append(f"""  <item>
     <title>{esc(it['title'])}</title>
     <link>{SITE['url']}{path}</link>
@@ -815,6 +883,9 @@ def main() -> None:
     build_home()
     build_series()
     build_notes_hub()
+    build_patterns_hub()
+    for p in PATTERNS:
+        build_article(p, PATTERNS, "/patterns/", "Pattern catalogue")
     for m in SERIES:
         build_article(m, SERIES, "/inference/", "Inference course")
     for nt in sorted(NOTES, key=lambda x: x.get("date", ""), reverse=True):
@@ -826,8 +897,8 @@ def main() -> None:
     copy_static()
 
     pages = list(OUT.rglob("*.html"))
-    words = sum(p.get("wordcount", 0) for p in [*SERIES, *NOTES, *PAGES])
-    print(f"built {len(pages)} pages · {words} words of content · {len(SERIES)} lessons · {len(NOTES)} notes")
+    words = sum(p.get("wordcount", 0) for p in [*SERIES, *NOTES, *PAGES, *PATTERNS])
+    print(f"built {len(pages)} pages · {words} words of content · {len(PATTERNS)} patterns · {len(SERIES)} lessons · {len(NOTES)} notes")
     print(f"output: {OUT}")
 
     if "--serve" in sys.argv:

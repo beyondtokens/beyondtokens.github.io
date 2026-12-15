@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM system design patterns · BeyondTokens</title>
+<meta name="description" content="A catalogue of design patterns for LLM products — routing, context budgets, durable agent loops, tool permissions, evals and caching. Problem, forces, shape, failure modes, decision rule.">
+<link rel="canonical" href="https://beyondtokens.si/patterns/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LLM system design patterns · BeyondTokens">
+<meta property="og:description" content="A catalogue of design patterns for LLM products — routing, context budgets, durable agent loops, tool permissions, evals and caching. Problem, forces, shape, failure modes, decision rule.">
+<meta property="og:url" content="https://beyondtokens.si/patterns/">
+<meta property="og:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="LLM system design patterns · BeyondTokens">
+<meta name="twitter:description" content="A catalogue of design patterns for LLM products — routing, context budgets, durable agent loops, tool permissions, evals and caching. Problem, forces, shape, failure modes, decision rule.">
+<meta name="twitter:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="theme-color" content="#0B0D0F">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jetbrains-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","name":"LLM system design patterns","description":"A catalogue of design patterns for LLM products — routing, context budgets, durable agent loops, tool permissions, evals and caching. Problem, forces, shape, failure modes, decision rule.","url":"https://beyondtokens.si/patterns/","hasPart":[{"@type":"TechArticle","name":"Model routing — pay for the cheap path, escalate on evidence","url":"https://beyondtokens.si/patterns/model-routing/"},{"@type":"TechArticle","name":"Budget the context window before the model eats it","url":"https://beyondtokens.si/patterns/context-budget/"},{"@type":"TechArticle","name":"Durable agent loops — make every step resumable","url":"https://beyondtokens.si/patterns/durable-agent-loop/"},{"@type":"TechArticle","name":"Give every tool call its own credential","url":"https://beyondtokens.si/patterns/least-privilege-tools/"},{"@type":"TechArticle","name":"Ship an eval harness before the next model upgrade","url":"https://beyondtokens.si/patterns/eval-harness/"},{"@type":"TechArticle","name":"Three caches, and when each one pays for itself","url":"https://beyondtokens.si/patterns/cache-hierarchy/"}]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Patterns","item":"https://beyondtokens.si/patterns/"}]}]}</script>
+</head>
+<body class="hub">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="statusbar">
+  <div class="statusbar-inner">
+    <span><b>BeyondTokens</b> // systems design for llm products</span>
+    <span>rev 2026.12 <span class="sig">●</span> si</span>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>si</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/patterns/" class="is-current">Patterns</a>
+      <a href="/notes/">Notes</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<header class="hub-head wrap">
+  <p class="kicker">Pattern catalogue · 6 entries</p>
+  <h1 class="hub-title">LLM system design patterns</h1>
+  <p class="hub-lede">Six patterns that decide whether an LLM feature survives production. Each one is written the way I would explain it to a team on a Tuesday: what problem it solves, what it costs, what breaks first, and the rule for choosing.</p>
+  <p class="hub-meta">Problem · forces · shape · failure modes · decision rule</p>
+</header>
+<div class="wrap hub-body">
+  <h2 id="how-to-read-an-entry">How to read an entry</h2>
+<p>Every pattern is written to the same template, because the useful part of a design pattern is the <strong>forces</strong> — the things pulling against each other. A version that only shows the shape is a diagram, not a decision.</p>
+<div class="table-wrap"><table><thead><tr><th>Section</th><th>The question it answers</th></tr></thead><tbody><tr><td>Problem</td><td>What goes wrong without this?</td></tr><tr><td>Forces</td><td>What are you trading away by adopting it?</td></tr><tr><td>Shape</td><td>What does it look like in code and infrastructure?</td></tr><tr><td>Numbers</td><td>What does it cost or save, roughly?</td></tr><tr><td>Breaks</td><td>Where does this pattern fail?</td></tr><tr><td>Rule</td><td>When to adopt it, in one sentence.</td></tr></tbody></table></div>
+<aside class="note"><p class="note-label">Why patterns and not tutorials</p><p>A tutorial tells you how one person wired one system. A pattern tells you which decision you are making, so you can recognise it when it appears in a form nobody wrote about. Tutorials age in months; the forces behind them do not.</p></aside>
+<h2 id="the-catalogue">The catalogue</h2>
+<a class="note-card" href="/patterns/model-routing/"><span class="note-card-date">P01 / Routing</span><span class="note-card-title">Model routing — pay for the cheap path, escalate on evidence</span><span class="note-card-desc">How to route LLM requests across model tiers without shipping silent quality drift. Includes the confidence problem, the judge problem, and the cost maths that decides if a cascade is worth building.</span><span class="note-card-tags">cost per task · quality floor · tail latency · eval coverage</span></a><a class="note-card" href="/patterns/context-budget/"><span class="note-card-date">P02 / Context</span><span class="note-card-title">Budget the context window before the model eats it</span><span class="note-card-desc">An explicit token allocation for system prompt, tools, retrieval, history and output — with the drop order, the failure modes, and the arithmetic that shows why unbounded retrieval quietly doubles your bill.</span><span class="note-card-tags">completeness · cost per call · attention quality · latency</span></a><a class="note-card" href="/patterns/durable-agent-loop/"><span class="note-card-date">P03 / State</span><span class="note-card-title">Durable agent loops — make every step resumable</span><span class="note-card-desc">Why a while-loop agent loses work, double-charges tools and cannot be replayed — and the journal, lease and idempotency-key design that fixes it without adopting a workflow platform.</span><span class="note-card-tags">simplicity · recoverability · latency · exactly-once side effects</span></a><a class="note-card" href="/patterns/least-privilege-tools/"><span class="note-card-date">P04 / Permissions</span><span class="note-card-title">Give every tool call its own credential</span><span class="note-card-desc">Why one API key for a whole agent fleet is an audit problem and a blast-radius problem — and how to scope, shorten and attribute tool permissions without building an identity provider.</span><span class="note-card-tags">blast radius · operational friction · auditability · latency</span></a><a class="note-card" href="/patterns/eval-harness/"><span class="note-card-date">P05 / Quality</span><span class="note-card-title">Ship an eval harness before the next model upgrade</span><span class="note-card-desc">A minimal evaluation setup built from production traces — 50 labelled tasks, a pass criterion, a cost column — and how it turns model changes from an argument into a measurement.</span><span class="note-card-tags">coverage · cost of labels · release speed · false confidence</span></a><a class="note-card" href="/patterns/cache-hierarchy/"><span class="note-card-date">P06 / Caching</span><span class="note-card-title">Three caches, and when each one pays for itself</span><span class="note-card-desc">Prompt caching, exact-match result caching and semantic caching are different systems with different failure modes. Here is the key design, the hit-rate maths, and the one cache that will silently serve the wrong answer.</span><span class="note-card-tags">hit rate · staleness · correctness · privacy · invalidation</span></a>
+<h2 id="what-is-missing-on-purpose">What is missing on purpose</h2>
+<p>No "prompt engineering patterns". Prompts are not architecture — they are configuration, and they change every time a model does. Everything here is about the parts of the system that stay yours when the model is swapped out: the router, the budget, the journal, the permission model, the eval set, the cache.</p>
+<p>If you want the machinery underneath this layer — prefill, KV cache, batching, cost per million tokens — that is the <a href="/inference/">course</a>, which is deliberately kept separate.</p>
+</div>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Design patterns and field notes for the layer between the model and the product.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Index</p>
+      <a href="/patterns/">Patterns</a>
+      <a href="/checklist/">Design checklist</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written and built independently. No trackers.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

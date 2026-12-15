@@ -1,22 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://beyondtokens.si/</loc><lastmod>2026-12-13</lastmod><priority>1.0</priority></url>
-  <url><loc>https://beyondtokens.si/inference/</loc><lastmod>2026-12-13</lastmod><priority>0.9</priority></url>
+  <url><loc>https://beyondtokens.si/patterns/</loc><lastmod>2026-12-13</lastmod><priority>0.9</priority></url>
+  <url><loc>https://beyondtokens.si/inference/</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>
   <url><loc>https://beyondtokens.si/notes/</loc><lastmod>2026-12-13</lastmod><priority>0.8</priority></url>
   <url><loc>https://beyondtokens.si/about/</loc><lastmod>2026-12-13</lastmod><priority>0.6</priority></url>
+  <url><loc>https://beyondtokens.si/checklist/</loc><lastmod>2026-12-13</lastmod><priority>0.6</priority></url>
   <url><loc>https://beyondtokens.si/work-with-me/</loc><lastmod>2026-12-13</lastmod><priority>0.6</priority></url>
-  <url><loc>https://beyondtokens.si/inference/how-llm-inference-actually-works/</loc><lastmod>2026-12-13</lastmod><priority>0.8</priority></url>
-  <url><loc>https://beyondtokens.si/inference/prefill-vs-decode-latency-throughput/</loc><lastmod>2026-12-13</lastmod><priority>0.8</priority></url>
-  <url><loc>https://beyondtokens.si/inference/gpu-memory-flops-limits/</loc><lastmod>2026-12-13</lastmod><priority>0.8</priority></url>
-  <url><loc>https://beyondtokens.si/inference/attention-and-kv-cache/</loc><lastmod>2026-12-13</lastmod><priority>0.8</priority></url>
-  <url><loc>https://beyondtokens.si/inference/continuous-batching-many-users/</loc><lastmod>2026-12-13</lastmod><priority>0.8</priority></url>
-  <url><loc>https://beyondtokens.si/inference/vllm-vs-sglang/</loc><lastmod>2026-12-13</lastmod><priority>0.8</priority></url>
-  <url><loc>https://beyondtokens.si/inference/multi-gpu-parallelism/</loc><lastmod>2026-12-13</lastmod><priority>0.8</priority></url>
-  <url><loc>https://beyondtokens.si/inference/size-and-cost-a-deployment/</loc><lastmod>2026-12-13</lastmod><priority>0.8</priority></url>
-  <url><loc>https://beyondtokens.si/notes/super-agent-architecture/</loc><lastmod>2026-11-02</lastmod><priority>0.7</priority></url>
-  <url><loc>https://beyondtokens.si/notes/agent-memory-vs-plain-search/</loc><lastmod>2026-11-08</lastmod><priority>0.7</priority></url>
-  <url><loc>https://beyondtokens.si/notes/always-on-agents-event-driven/</loc><lastmod>2026-11-16</lastmod><priority>0.7</priority></url>
-  <url><loc>https://beyondtokens.si/notes/should-ai-manage-its-own-memory/</loc><lastmod>2026-11-27</lastmod><priority>0.7</priority></url>
-  <url><loc>https://beyondtokens.si/notes/agent-substrate-on-kubernetes/</loc><lastmod>2026-11-29</lastmod><priority>0.7</priority></url>
-  <url><loc>https://beyondtokens.si/notes/agents-should-not-share-api-keys/</loc><lastmod>2026-12-09</lastmod><priority>0.7</priority></url>
+  <url><loc>https://beyondtokens.si/patterns/model-routing/</loc><lastmod>2026-12-13</lastmod><priority>0.9</priority></url>
+  <url><loc>https://beyondtokens.si/patterns/context-budget/</loc><lastmod>2026-12-13</lastmod><priority>0.9</priority></url>
+  <url><loc>https://beyondtokens.si/patterns/durable-agent-loop/</loc><lastmod>2026-12-13</lastmod><priority>0.9</priority></url>
+  <url><loc>https://beyondtokens.si/patterns/least-privilege-tools/</loc><lastmod>2026-12-13</lastmod><priority>0.9</priority></url>
+  <url><loc>https://beyondtokens.si/patterns/eval-harness/</loc><lastmod>2026-12-13</lastmod><priority>0.9</priority></url>
+  <url><loc>https://beyondtokens.si/patterns/cache-hierarchy/</loc><lastmod>2026-12-13</lastmod><priority>0.9</priority></url>
+  <url><loc>https://beyondtokens.si/inference/how-llm-inference-actually-works/</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>
+  <url><loc>https://beyondtokens.si/inference/prefill-vs-decode-latency-throughput/</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>
+  <url><loc>https://beyondtokens.si/inference/gpu-memory-flops-limits/</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>
+  <url><loc>https://beyondtokens.si/inference/attention-and-kv-cache/</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>
+  <url><loc>https://beyondtokens.si/inference/continuous-batching-many-users/</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>
+  <url><loc>https://beyondtokens.si/inference/vllm-vs-sglang/</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>
+  <url><loc>https://beyondtokens.si/inference/multi-gpu-parallelism/</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>
+  <url><loc>https://beyondtokens.si/inference/size-and-cost-a-deployment/</loc><lastmod>2026-12-13</lastmod><priority>0.7</priority></url>
+  <url><loc>https://beyondtokens.si/notes/super-agent-architecture/</loc><lastmod>2026-11-02</lastmod><priority>0.8</priority></url>
+  <url><loc>https://beyondtokens.si/notes/agent-memory-vs-plain-search/</loc><lastmod>2026-11-08</lastmod><priority>0.8</priority></url>
+  <url><loc>https://beyondtokens.si/notes/always-on-agents-event-driven/</loc><lastmod>2026-11-16</lastmod><priority>0.8</priority></url>
+  <url><loc>https://beyondtokens.si/notes/should-ai-manage-its-own-memory/</loc><lastmod>2026-11-27</lastmod><priority>0.8</priority></url>
+  <url><loc>https://beyondtokens.si/notes/agent-substrate-on-kubernetes/</loc><lastmod>2026-11-29</lastmod><priority>0.8</priority></url>
+  <url><loc>https://beyondtokens.si/notes/agents-should-not-share-api-keys/</loc><lastmod>2026-12-09</lastmod><priority>0.8</priority></url>
 </urlset>

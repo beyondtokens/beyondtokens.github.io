@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ship an eval harness before the next model upgrade · BeyondTokens</title>
+<meta name="description" content="A minimal evaluation setup built from production traces — 50 labelled tasks, a pass criterion, a cost column — and how it turns model changes from an argument into a measurement.">
+<link rel="canonical" href="https://beyondtokens.si/patterns/eval-harness/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="BeyondTokens">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Ship an eval harness before the next model upgrade · BeyondTokens">
+<meta property="og:description" content="A minimal evaluation setup built from production traces — 50 labelled tasks, a pass criterion, a cost column — and how it turns model changes from an argument into a measurement.">
+<meta property="og:url" content="https://beyondtokens.si/patterns/eval-harness/">
+<meta property="og:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@BeyondTokensLab">
+<meta name="twitter:title" content="Ship an eval harness before the next model upgrade · BeyondTokens">
+<meta name="twitter:description" content="A minimal evaluation setup built from production traces — 50 labelled tasks, a pass criterion, a cost column — and how it turns model changes from an argument into a measurement.">
+<meta name="twitter:image" content="https://beyondtokens.si/assets/og.png">
+<meta name="theme-color" content="#0B0D0F">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
+<link rel="preload" href="/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jetbrains-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"TechArticle","headline":"Ship an eval harness before the next model upgrade","description":"A minimal evaluation setup built from production traces — 50 labelled tasks, a pass criterion, a cost column — and how it turns model changes from an argument into a measurement.","datePublished":"","dateModified":"2026-12-13","url":"https://beyondtokens.si/patterns/eval-harness/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":673,"keywords":"evals, testing, model upgrades, regression, llm architecture","isPartOf":{"@type":"CollectionPage","name":"Pattern catalogue","url":"https://beyondtokens.si/patterns/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Pattern catalogue","item":"https://beyondtokens.si/patterns/"},{"@type":"ListItem","position":3,"name":"Ship an eval harness before the next model upgrade","item":"https://beyondtokens.si/patterns/eval-harness/"}]}]}</script>
+</head>
+<body class="article">
+
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="statusbar">
+  <div class="statusbar-inner">
+    <span><b>BeyondTokens</b> // systems design for llm products</span>
+    <span>rev 2026.12 <span class="sig">●</span> si</span>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="wordmark" href="/" aria-label="BeyondTokens home">
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>si</sup></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/patterns/">Patterns</a>
+      <a href="/notes/">Notes</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/" class="nav-hide">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<article class="wrap">
+  <header class="article-head">
+    <p class="kicker">Quality</p>
+    <h1 class="article-title">Ship an eval harness before the next model upgrade</h1>
+    <p class="article-lede">Every LLM team eventually faces the same meeting: a new model is out, someone wants to switch, and the decision is made by vibe. An eval harness is the cheapest way to make that meeting take ten minutes.</p>
+    <p class="article-meta"><span>P05</span> <span>673 words</span> <span>updated 13 December 2026</span></p>
+  </header>
+
+  
+
+  <div class="article-grid">
+    <div class="prose">
+      <h2 id="the-problem">The problem</h2>
+<p>You cannot diff a model. The same prompt produces different output, a new version changes tone, format, refusal behaviour and tool-calling reliability in different proportions, and your test suite is a set of assertions written against one sample from one version.</p>
+<p>So model upgrades get decided by anecdote. Someone tries five prompts, it feels better, it ships, and the regression surfaces three weeks later in a category of request nobody thought to try.</p>
+<h2 id="forces">Forces</h2>
+<div class="table-wrap"><table><thead><tr><th>Force</th><th>What it pushes you toward</th></tr></thead><tbody><tr><td>Coverage</td><td>more tasks, more cases</td></tr><tr><td>Cost of labels</td><td>fifty tasks done properly</td></tr><tr><td>Release speed</td><td>no gate at all</td></tr><tr><td>False confidence</td><td>a big number you cannot explain</td></tr></tbody></table></div>
+<p>The counterintuitive part: <strong>a small eval set you trust beats a large one you do not.</strong> Fifty real tasks with a written pass criterion will catch most regressions and takes two days. Five thousand synthetic ones take a quarter and produce a number nobody believes.</p>
+<h2 id="shape">Shape</h2>
+<p>Four components. None of them is a platform.</p>
+<p><strong>1. The task set.</strong> 50–200 real requests, sampled from production, stratified by intent. Store the input, the expected properties, and where it came from. Not "golden answers" — for generation tasks, a rubric travels better than a reference string.</p>
+<p><strong>2. The pass criterion.</strong> Deterministic where possible, judged where not:</p>
+<div class="table-wrap"><table><thead><tr><th>Task type</th><th>Criterion</th><th>Method</th></tr></thead><tbody><tr><td>Extract / classify</td><td>exact match or schema validity</td><td>code</td></tr><tr><td>Structured output</td><td>JSON schema + field-level checks</td><td>code</td></tr><tr><td>Tool calling</td><td>correct tool, correct args</td><td>code</td></tr><tr><td>Summarise / answer</td><td>rubric: cites source, no invented facts</td><td>rubric + judge</td></tr><tr><td>Tone / format</td><td>checklist of required properties</td><td>judge</td></tr></tbody></table></div>
+<p><strong>3. The runner.</strong> One command, model as a parameter, results stored per run:</p>
+<pre class="code" data-lang="bash"><code>python3 evals/run.py --model claude-sonnet-4.6 --set prod-sample-120
+# pass 108/120  cost €0.41  p50 1.9s  p95 4.4s
+# regressions vs baseline: 3   (intent: refund_status)</code></pre>
+<p><strong>4. The gate.</strong> A release requires: pass rate not lower than baseline by more than 2 points, no new failures in the intents marked critical, and cost and p95 within budget. Three numbers, written down.</p>
+<p>The design detail that makes or breaks it: <strong>the eval set lives in the repo and is versioned with the prompts.</strong> An eval set in a spreadsheet decays into opinion within a month.</p>
+<h2 id="numbers">Numbers</h2>
+<p>A realistic build for a mid-size product:</p>
+<div class="table-wrap"><table><thead><tr><th>Component</th><th>Effort</th><th>Ongoing</th></tr></thead><tbody><tr><td>Sample and stratify 120 tasks</td><td>1 day</td><td>2 hours/month (refresh)</td></tr><tr><td>Write rubrics for judged tasks</td><td>1 day</td><td>as intents change</td></tr><tr><td>Runner + storage</td><td>1–2 days</td><td>maintenance</td></tr><tr><td>Judge costs</td><td>—</td><td>€1–3 per full run</td></tr><tr><td>Runner costs</td><td>—</td><td>€2–8 per full run</td></tr></tbody></table></div>
+<p>For less than a week of work, every future model decision — switch, upgrade, prompt change, temperature change, tool description edit — becomes a five-minute comparison instead of a debate. It is the highest ratio of leverage to effort available in LLM engineering.</p>
+<h2 id="where-it-breaks">Where it breaks</h2>
+<ul class="list"><li><strong>Overfitting to the set.</strong> Teams tune prompts against the eval set and the number stops meaning anything. Hold back a rotating 20% that is never used for tuning.</li><li><strong>Judge agreement never measured.</strong> If the judge disagrees with you on 20% of cases, its verdicts are noise. Label 30 cases yourself and measure agreement once.</li><li><strong>Synthetic tasks that test the model, not the product.</strong> Generated questions are cleaner than real traffic and much easier. They produce green boards and unhappy users.</li><li><strong>Pass rate without severity.</strong> 95% pass with the 5% concentrated in refunds is a worse release than 90% spread evenly. Weight by intent, and mark critical ones as blocking.</li><li><strong>Only testing the happy path.</strong> Real failures are empty results, malformed tool output, and the 40k-token outlier. Include them.</li></ul>
+<h2 id="decision-rule">Decision rule</h2>
+<p><strong>Build the harness before the second model change, not before the first release.</strong> Fifty stratified production tasks, a pass criterion per task type, and a three-number gate is enough to run the decision. Expand only when a specific regression gets through.</p>
+<aside class="note"><p class="note-label">The test of a good eval set</p><p>If a new model scores 6 points higher, can you say <em>which tasks</em> changed and why? If not, the set is measuring confidence, not quality.</p></aside>
+      <nav class="pager" aria-label="More in this series">
+        <a class="pager-link pager-prev" href="/patterns/least-privilege-tools/"><span class="pager-label">Previous</span><span class="pager-title">Give every tool call its own credential</span></a>
+        <a class="pager-link pager-next" href="/patterns/cache-hierarchy/"><span class="pager-label">Next</span><span class="pager-title">Three caches, and when each one pays for itself</span></a>
+      </nav>
+    </div>
+    <div class="article-rail">
+      <nav class="toc" aria-label="On this page"><p class="toc-label">Contents</p><a class="toc-item toc-l2" href="#the-problem">The problem</a><a class="toc-item toc-l2" href="#forces">Forces</a><a class="toc-item toc-l2" href="#shape">Shape</a><a class="toc-item toc-l2" href="#numbers">Numbers</a><a class="toc-item toc-l2" href="#where-it-breaks">Where it breaks</a><a class="toc-item toc-l2" href="#decision-rule">Decision rule</a></nav>
+      <div class="rail-card">
+        <p class="rail-label">Series</p>
+        <a class="rail-link" href="/patterns/">Pattern catalogue</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Checklist</p>
+        <p class="rail-text">36 questions to run against an LLM feature before it ships.</p>
+        <a class="rail-link" href="/checklist/">Open it →</a>
+      </div>
+      <div class="rail-card">
+        <p class="rail-label">Work with me</p>
+        <p class="rail-text">I review LLM architectures and agent systems for teams shipping on closed-model APIs.</p>
+        <a class="rail-link" href="/work-with-me/">What that looks like →</a>
+      </div>
+    </div>
+  </div>
+</article>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
+      <p class="footer-note">Design patterns and field notes for the layer between the model and the product.</p>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Elsewhere</p>
+      <a href="https://www.youtube.com/@BeyondTokensLab">YouTube</a>
+      <a href="https://x.com/BeyondTokensLab">X / Twitter</a>
+      <a href="https://beyondtokens.si/rss.xml">RSS</a>
+    </div>
+    <div class="footer-col">
+      <p class="footer-label">Index</p>
+      <a href="/patterns/">Patterns</a>
+      <a href="/checklist/">Design checklist</a>
+      <a href="/notes/">Field notes</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
+      <a href="/about/">About</a>
+    </div>
+  </div>
+  <div class="footer-base">
+    <span>© 2026 BeyondTokens</span>
+    <span>Written and built independently. No trackers.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  document.querySelectorAll('.player').forEach(function (el) {
+    var link = el.querySelector('.player-poster');
+    if (!link) return;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = el.getAttribute('data-video');
+      var frame = document.createElement('iframe');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0';
+      frame.title = el.getAttribute('data-title') || 'Video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture';
+      frame.allowFullscreen = true;
+      frame.setAttribute('loading', 'eager');
+      el.innerHTML = '';
+      el.appendChild(frame);
+    });
+  });
+})();
+</script>
+</body>
+</html>

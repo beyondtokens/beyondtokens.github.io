@@ -18,10 +18,12 @@
 <meta name="twitter:title" content="Serving many users on one GPU — how batching actually works · BeyondTokens">
 <meta name="twitter:description" content="Static batching, continuous batching, prefill-decode interference and chunked prefill — the scheduler decisions that turn one GPU into a service and set your tail latency.">
 <meta name="twitter:image" content="https://i.ytimg.com/vi/TLKjzYFTIo0/maxresdefault.jpg">
-<meta name="theme-color" content="#F3F0E7">
+<meta name="theme-color" content="#0B0D0F">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="BeyondTokens" href="https://beyondtokens.si/rss.xml">
-<link rel="preload" href="/assets/fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/jetbrains-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css">
 
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","headline":"Serving many users on one GPU — how batching actually works","description":"Static batching, continuous batching, prefill-decode interference and chunked prefill — the scheduler decisions that turn one GPU into a service and set your tail latency.","datePublished":"2026-10-26","dateModified":"2026-12-13","url":"https://beyondtokens.si/inference/continuous-batching-many-users/","author":{"@type":"Person","name":"Anukriti Ranjan","url":"https://beyondtokens.si"},"publisher":{"@type":"Organization","name":"BeyondTokens"},"wordCount":1137,"keywords":"continuous batching, scheduling, chunked prefill, goodput, paged attention","isPartOf":{"@type":"Course","name":"Inference course","url":"https://beyondtokens.si/inference/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://beyondtokens.si/"},{"@type":"ListItem","position":2,"name":"Inference course","item":"https://beyondtokens.si/inference/"},{"@type":"ListItem","position":3,"name":"Serving many users on one GPU — how batching actually works","item":"https://beyondtokens.si/inference/continuous-batching-many-users/"}]},{"@type":"VideoObject","name":"Serving many users on one GPU — how batching actually works","description":"Static batching, continuous batching, prefill-decode interference and chunked prefill — the scheduler decisions that turn one GPU into a service and set your tail latency.","thumbnailUrl":["https://i.ytimg.com/vi/TLKjzYFTIo0/maxresdefault.jpg"],"uploadDate":"2026-10-26T00:00:00-08:00","embedUrl":"https://www.youtube-nocookie.com/embed/TLKjzYFTIo0","url":"https://www.youtube.com/watch?v=TLKjzYFTIo0","publisher":{"@type":"Organization","name":"BeyondTokens"}}]}</script>
@@ -30,15 +32,23 @@
 
 <a class="skip" href="#main">Skip to content</a>
 
+<div class="statusbar">
+  <div class="statusbar-inner">
+    <span><b>BeyondTokens</b> // systems design for llm products</span>
+    <span>rev 2026.12 <span class="sig">●</span> si</span>
+  </div>
+</div>
+
 <header class="masthead">
   <div class="masthead-inner">
     <a class="wordmark" href="/" aria-label="BeyondTokens home">
-      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i class="sig"></i></span>
-      <span class="wordmark-text">BeyondTokens<sup>lab</sup></span>
+      <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="wordmark-text">BeyondTokens<sup>si</sup></span>
     </a>
     <nav class="nav" aria-label="Primary">
-      <a href="/inference/">Course</a>
+      <a href="/patterns/">Patterns</a>
       <a href="/notes/">Notes</a>
+      <a href="/inference/">Course</a>
       <a href="/work-with-me/">Consulting</a>
       <a href="/about/" class="nav-hide">About</a>
     </nav>
@@ -51,7 +61,7 @@
     <p class="kicker">Lesson 04 · Scheduling</p>
     <h1 class="article-title">Serving many users on one GPU — how batching actually works</h1>
     <p class="article-lede">A GPU serving one request is a toy. Everything interesting happens when requests overlap, and the scheduler that decides how is the difference between 200 and 2,000 tokens per second on the same hardware.</p>
-    <p class="article-meta">26 October 2026 · 12:02 · 1137 words</p>
+    <p class="article-meta"><span>26 October 2026</span> <span>12:02</span> <span>1137 words</span></p>
   </header>
 
   <div class="player" data-video="TLKjzYFTIo0" data-title="Serving many users on one GPU — how batching actually works">
@@ -131,8 +141,13 @@
         <a class="rail-link" href="/inference/">Inference course</a>
       </div>
       <div class="rail-card">
+        <p class="rail-label">Checklist</p>
+        <p class="rail-text">36 questions to run against an LLM feature before it ships.</p>
+        <a class="rail-link" href="/checklist/">Open it →</a>
+      </div>
+      <div class="rail-card">
         <p class="rail-label">Work with me</p>
-        <p class="rail-text">I review inference stacks and agent architectures for teams shipping on closed APIs.</p>
+        <p class="rail-text">I review LLM architectures and agent systems for teams shipping on closed-model APIs.</p>
         <a class="rail-link" href="/work-with-me/">What that looks like →</a>
       </div>
     </div>
@@ -145,7 +160,7 @@
   <div class="footer-inner">
     <div class="footer-col">
       <p class="footer-mark">BeyondTokens<span class="sig">.</span></p>
-      <p class="footer-note">Teardowns of the layer under the model — inference stacks, agent runtimes, and the numbers behind them.</p>
+      <p class="footer-note">Design patterns and field notes for the layer between the model and the product.</p>
     </div>
     <div class="footer-col">
       <p class="footer-label">Elsewhere</p>
@@ -154,16 +169,18 @@
       <a href="https://beyondtokens.si/rss.xml">RSS</a>
     </div>
     <div class="footer-col">
-      <p class="footer-label">Site</p>
-      <a href="/inference/">Inference course</a>
+      <p class="footer-label">Index</p>
+      <a href="/patterns/">Patterns</a>
+      <a href="/checklist/">Design checklist</a>
       <a href="/notes/">Field notes</a>
-      <a href="/work-with-me/">Work with me</a>
+      <a href="/inference/">Course</a>
+      <a href="/work-with-me/">Consulting</a>
       <a href="/about/">About</a>
     </div>
   </div>
   <div class="footer-base">
     <span>© 2026 BeyondTokens</span>
-    <span>Written, measured and published independently.</span>
+    <span>Written and built independently. No trackers.</span>
   </div>
 </footer>
 
