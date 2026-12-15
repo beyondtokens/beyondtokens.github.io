@@ -13,5 +13,6 @@ video_meta.json
 # local only — never publish
 OPS.md
 REVIEW.md
+YOUTUBE.md
 *.local.md
 
