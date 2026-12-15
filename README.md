@@ -139,7 +139,7 @@ Body text.
 
 ## Design notes
 
-Graphite sheet (`#0B0D0F`), hairline rules, one signal amber (`#FFB224`), no rounded
+Graphite sheet (`#0B0D0F`), hairline rules, one signal lime (`#C8F25E`), no rounded
 corners anywhere. `Archivo` for voice, `JetBrains Mono` for every number, label and
 table header — both self-hosted and subset to latin, so no third-party font request.
 

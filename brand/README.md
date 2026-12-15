@@ -1,35 +1,36 @@
 # BeyondTokens — brand
 
-The mark is a monogram: **BT.** set in Archivo ExtraBold (800), where the full
-stop is not a dot but a solid amber square — a token. It reads at 32 px, it is
-one colour, and it belongs to no one else.
+The mark is a route: two nodes joined by an elbow, and a third node at the end
+of the line — filled, and in the only accent colour on the site. Three points on
+a path through a system; the end of the route is the part you designed.
 
-*Previous mark: a 2×2 grid of squares with one amber cell. That is Emergent
-Labs' logo (emergentlabs.dev) almost exactly — same grid, same amber, same dark
-palette — so it was replaced. Do not reintroduce it.*
+## What was rejected, and why
 
-## The system
+Keep this list. Every one of these looked fine in isolation and was wrong.
 
-Three pieces, used in different places, never stacked twice:
+| rejected | collision |
+|---|---|
+| 2×2 grid, one cell coloured | Emergent Labs (emergentlabs.dev) |
+| monogram `BT.` | nobody's — but it says nothing and reads as a default |
+| outline square + corner square | Hego Consulting (hego-consulting.de) — box-and-dot |
+| amber on graphite as the palette | Emergent Labs, Hego Consulting — same dark + amber combination |
 
-| piece | what it is | where it goes |
-|---|---|---|
-| **wordmark** | `BeyondTokens` + superscript `si` | site header, banner, lockup, decks — standalone, no symbol beside it |
-| **monogram** | `BT.` | avatars, OG card corner, anywhere square |
-| **favicon cut** | `B.` (drops the T) | favicon and anything under 32 px |
+Node-and-line paths exist elsewhere too (mxops, Repo Team, Unter Transport), so
+the shape is not unique — the combination of this exact shape, lime on graphite,
+and Archivo/JetBrains Mono is.
 
 ## Files
 
 | file | use |
 |---|---|
-| `mark.svg` | the monogram, transparent, vector paths (no font needed) |
-| `avatar.svg` | monogram on graphite, 1:1 master |
+| `mark.svg` | the route mark, transparent, vector |
+| `avatar.svg` | mark on graphite, 1:1 master |
 | `avatar-800.png` | **YouTube profile picture** — upload this |
 | `avatar-400.png` | **X / Twitter profile picture** — upload this |
 | `banner-2048x1152.png` | **YouTube channel banner** — upload this |
-| `favicon.svg` | `B.` cut, already wired as `/assets/favicon.svg` |
-| `apple-touch-icon.png` | 180×180, already wired |
-| `lockup-1600x440.png` | wordmark alone, for decks and README headers |
+| `favicon.svg` | favicon, wired as `/assets/favicon.svg` |
+| `apple-touch-icon.png` | 180×180, wired into the site |
+| `lockup-1600x440.png` | mark + wordmark, for decks and README headers |
 
 ## Where to upload
 
@@ -44,24 +45,31 @@ X: Profile → Edit profile → **Profile picture** (`avatar-400.png`).
 | token | hex | use |
 |---|---|---|
 | graphite | `#0B0D0F` | background — never pure black |
-| paper | `#E9ECEE` | letters, wordmark on dark |
-| amber | `#FFB224` | the full stop, the one accent |
+| paper | `#E9ECEE` | nodes, lines, wordmark |
+| signal | `#C8F25E` | the end node, the superscript `si`, links, one phrase in a headline |
 | ink-2 | `#A2ACB4` | secondary text, taglines |
 | line | `#232A2F` | hairlines, rules, grid lines at low alpha |
 
-One accent. Amber is a pointer, not a background: the full stop, the live status
-dot, one phrase in a headline. If two things on a screen are amber, one is wrong.
+In CSS this is the single custom property `--signal`. Change it there, rebuild,
+and re-export the brand PNGs — it should not appear as a literal hex anywhere
+else.
 
 ## Type
 
-- **Archivo** — wordmark 700, tracking −0.04em; monogram 800, tracking −0.055em.
+- **Archivo** — wordmark 700, tracking −0.04em; headings.
 - **JetBrains Mono** — labels, metadata, numbers, uppercase, tracking 0.12em.
 - Both are subset in `static/fonts/`; no other face is on-brand.
 
 ## Rules
 
-- Clear space: one full-stop square on every side of the monogram.
-- Minimum sizes: monogram 24 px tall; below that switch to `B.`.
-- The full stop is always square, always amber, always on the baseline.
-- Do not outline, round, gradient, shadow, or re-space the letters.
-- On light surfaces invert paper/graphite and keep amber as-is.
+- The final node is always the signal colour; the first two are always paper.
+- Clear space: one node diameter on every side.
+- Minimum size: 20 px on the short edge. Below that the mark becomes a dot.
+- Do not rotate, outline, round the nodes, or add gradients/shadows.
+- On light surfaces: invert paper/graphite, keep signal as-is.
+
+## Geometry
+
+100-unit box. Path `M24 76 V42 H62`, stroke 8. Nodes: (24,76) r9, (24,42) r9,
+(62,42) r10 in signal. Group translated by (6.5, −8.5) to centre the ink at (50,50).
+Avatar scales that group by 0.78 inside the 100-unit square; favicon by 0.84.
