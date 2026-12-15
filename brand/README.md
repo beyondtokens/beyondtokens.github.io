@@ -1,28 +1,41 @@
 # BeyondTokens — brand
 
-The mark is a 2×2 grid of squares — three paper-white cells, one amber. Read it
-as a context window: most of it is tokens, the cell that matters is the one you
-design around. It is the same grid the site is laid out on, so the logo, the
-favicon and the page furniture are one system rather than three.
+The mark is a monogram: **BT.** set in Archivo ExtraBold (800), where the full
+stop is not a dot but a solid amber square — a token. It reads at 32 px, it is
+one colour, and it belongs to no one else.
+
+*Previous mark: a 2×2 grid of squares with one amber cell. That is Emergent
+Labs' logo (emergentlabs.dev) almost exactly — same grid, same amber, same dark
+palette — so it was replaced. Do not reintroduce it.*
+
+## The system
+
+Three pieces, used in different places, never stacked twice:
+
+| piece | what it is | where it goes |
+|---|---|---|
+| **wordmark** | `BeyondTokens` + superscript `si` | site header, banner, lockup, decks — standalone, no symbol beside it |
+| **monogram** | `BT.` | avatars, OG card corner, anywhere square |
+| **favicon cut** | `B.` (drops the T) | favicon and anything under 32 px |
 
 ## Files
 
 | file | use |
 |---|---|
-| `mark.svg` | the mark alone, transparent background, vector |
-| `avatar.svg` | mark on graphite, square 1:1 — master for social avatars |
-| `avatar-800.png` | **YouTube profile picture** (upload this) |
-| `avatar-400.png` | **X / Twitter profile picture** (upload this) |
-| `banner-2048x1152.png` | **YouTube channel banner** (upload this) |
-| `favicon.svg` | favicon, already wired into the site as `/assets/favicon.svg` |
-| `apple-touch-icon.png` | 180×180, already wired into the site |
-| `lockup-1600x440.png` | horizontal lockup for decks, README headers, press |
+| `mark.svg` | the monogram, transparent, vector paths (no font needed) |
+| `avatar.svg` | monogram on graphite, 1:1 master |
+| `avatar-800.png` | **YouTube profile picture** — upload this |
+| `avatar-400.png` | **X / Twitter profile picture** — upload this |
+| `banner-2048x1152.png` | **YouTube channel banner** — upload this |
+| `favicon.svg` | `B.` cut, already wired as `/assets/favicon.svg` |
+| `apple-touch-icon.png` | 180×180, already wired |
+| `lockup-1600x440.png` | wordmark alone, for decks and README headers |
 
 ## Where to upload
 
-YouTube: Studio → Customisation → Branding → **Picture** (`avatar-800.png`) and
-**Banner image** (`banner-2048x1152.png`). The banner's content sits inside the
-1235×338 centre safe area, so nothing important is cropped on any device.
+YouTube: Studio → Customisation → Branding → **Picture** (`avatar-800.png`),
+**Banner image** (`banner-2048x1152.png`). Banner content sits inside the
+1235×338 centre safe area.
 
 X: Profile → Edit profile → **Profile picture** (`avatar-400.png`).
 
@@ -30,33 +43,25 @@ X: Profile → Edit profile → **Profile picture** (`avatar-400.png`).
 
 | token | hex | use |
 |---|---|---|
-| graphite | `#0B0D0F` | page and avatar background — never pure black |
-| paper | `#E9ECEE` | the three ink cells, wordmark on dark |
-| amber | `#FFB224` | the fourth cell; the only accent colour |
+| graphite | `#0B0D0F` | background — never pure black |
+| paper | `#E9ECEE` | letters, wordmark on dark |
+| amber | `#FFB224` | the full stop, the one accent |
 | ink-2 | `#A2ACB4` | secondary text, taglines |
 | line | `#232A2F` | hairlines, rules, grid lines at low alpha |
 
-One accent. Amber is a pointer, not a background: it marks the cell, the live
-status dot, the single phrase in a headline. If two things on a screen are
-amber, one of them is wrong.
+One accent. Amber is a pointer, not a background: the full stop, the live status
+dot, one phrase in a headline. If two things on a screen are amber, one is wrong.
 
 ## Type
 
-- Wordmark: **Archivo**, weight 700, tracking −0.04em, sentence-case `BeyondTokens`
-  with a superscript `si` in JetBrains Mono, amber.
-- Labels, metadata, numbers: **JetBrains Mono**, uppercase, tracking 0.12em.
-- Both are already subsets in `static/fonts/` — no other face is on-brand.
+- **Archivo** — wordmark 700, tracking −0.04em; monogram 800, tracking −0.055em.
+- **JetBrains Mono** — labels, metadata, numbers, uppercase, tracking 0.12em.
+- Both are subset in `static/fonts/`; no other face is on-brand.
 
 ## Rules
 
-- Clear space around the mark: one cell width on every side, minimum.
-- Minimum sizes: mark 16 px, lockup 120 px wide. Below that, use the mark alone.
-- Do not recolour the amber cell, outline the squares, round the corners, add
-  gradients or shadows, or set the wordmark in a different weight.
-- On light surfaces, swap paper for graphite and keep amber as-is.
-
-## Geometry
-
-Cells are 13×13 with a 4-unit gap in a 40-unit box, mark centred. The amber cell
-is the top-right cell of the grid. Everything in this folder derives from those
-numbers — change them in one place and re-export, don't nudge individual files.
+- Clear space: one full-stop square on every side of the monogram.
+- Minimum sizes: monogram 24 px tall; below that switch to `B.`.
+- The full stop is always square, always amber, always on the baseline.
+- Do not outline, round, gradient, shadow, or re-space the letters.
+- On light surfaces invert paper/graphite and keep amber as-is.
