@@ -128,6 +128,12 @@ def render_md(text: str) -> dict:
             i += 1
             continue
 
+        # template placeholder on its own line (filled in after rendering)
+        if re.match(r"^\{\{[A-Z_]+\}\}$", line.strip()):
+            out.append(line.strip())
+            i += 1
+            continue
+
         # fenced code -----------------------------------------------------
         fence = re.match(r"^```(\w*)\s*$", line)
         if fence:

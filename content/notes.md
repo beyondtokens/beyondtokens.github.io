@@ -21,6 +21,4 @@ Because you cannot search a video. Each note links to the video walkthrough for 
 
 I pick things that touch the parts of an LLM product that are expensive to get wrong: how state is stored and retrieved, how agents are identified and authorised, how work is scheduled, and what happens when the model is not the bottleneck. I am not covering image, video or speech models here — that is a different set of constraints and I do not work on them.
 
-<hr class="rule">
-
 {{NOTES}}

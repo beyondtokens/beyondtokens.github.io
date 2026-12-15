@@ -60,7 +60,7 @@
 <p>You should be comfortable with what a neural network layer does, what a token is, and roughly what a GPU is good at. You do not need linear algebra beyond matrix multiplication meaning "a lot of multiply-adds", and you do not need to have served a model before.</p>
 <hr class="rule">
 <h2 id="the-lessons">The lessons</h2>
-<p><a class="lesson" href="/inference/how-llm-inference-actually-works/">
+<a class="lesson" href="/inference/how-llm-inference-actually-works/">
   <span class="lesson-num">00</span>
   <span class="lesson-body">
     <span class="lesson-title">How LLM inference actually works</span>
@@ -116,7 +116,7 @@
     <span class="lesson-desc">A six-step procedure that turns a latency target and a traffic estimate into a GPU count and a cost per million tokens — plus the hidden costs that make self-hosting lose to an API.</span>
   </span>
   <span class="lesson-meta">12:23</span>
-</a></p>
+</a>
 <hr class="rule">
 <h2 id="what-you-will-be-able-to-do-afterwards">What you will be able to do afterwards</h2>
 <ul class="list"><li>Read a GPU spec sheet and say what it implies for your model, instead of comparing TFLOPS.</li><li>Estimate KV cache size, context limits and concurrent user count on the back of an envelope.</li><li>Explain why your first token takes 900 ms and the rest arrive at 40 tokens per second — and which of the two you can actually fix.</li><li>Choose between a managed API, a self-hosted engine, and a bigger GPU with an argument that survives a finance review.</li><li>Compute cost per million tokens from first principles, including the capacity you pay for and never use.</li></ul>

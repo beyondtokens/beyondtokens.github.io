@@ -554,8 +554,12 @@ a:hover { text-decoration-color: var(--signal); color: var(--signal); }
 .hub-body ul, .hub-body ol { margin: 0 0 1.2em; padding-left: 1.2em; }
 .hub-body li { margin: 0.4em 0; }
 .hub-body li::marker { color: var(--signal); font-family: var(--mono); font-size: 0.85em; }
-.hub-body a { text-decoration: underline; text-decoration-color: var(--rule-2); }
-.hub-body a:hover { color: var(--signal); text-decoration-color: var(--signal); }
+.hub-body p a,
+.hub-body li a,
+.hub-body .note a { text-decoration: underline; text-decoration-color: var(--rule-2); }
+.hub-body p a:hover,
+.hub-body li a:hover,
+.hub-body .note a:hover { color: var(--signal); text-decoration-color: var(--signal); }
 .hub-body .note { font-size: 0.92rem; color: var(--ink-2); }
 .hub-body .note p { margin: 0 0 0.6em; }
 .hub-body .note p:last-child { margin: 0; }
