@@ -31,6 +31,7 @@ and Archivo/JetBrains Mono is.
 | `favicon.svg` | favicon, wired as `/assets/favicon.svg` |
 | `apple-touch-icon.png` | 180×180, wired into the site |
 | `lockup-1600x440.png` | mark + wordmark, for decks and README headers — **not** an avatar |
+| `watermark-150.png` | 150×150 transparent PNG — YouTube "Video watermark" slot |
 
 ## Where to upload
 
